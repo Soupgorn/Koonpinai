@@ -1,70 +1,31 @@
-name: Deploy Koonpinai
+name: VM CI and deployment
 on:
-  workflow_run:
-    workflows: [Verify Koonpinai]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  packages: write
 concurrency:
-  group: deploy-koonpinai-main
+  group: koonpinai-vm-deploy
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, koonpinai-vm]
     environment: production
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          persist-credentials: false
-      - name: Check verified commit is current main
+      - name: Run VM-local CI and deployment
         env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_REF: ${{ github.ref }}
+          VM_DEPLOY_PATH: ${{ vars.VM_DEPLOY_PATH }}
+          VM_DEPLOY_ENV_FILE: ${{ vars.VM_DEPLOY_ENV_FILE }}
         run: |
           set -euo pipefail
-          [[ "$EVENT_NAME" != workflow_dispatch || "$EVENT_REF" == refs/heads/main ]]
-          test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-      - name: Build and publish images
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/koonpinai"
-          sha=$(git rev-parse HEAD)
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build --build-arg "KOONPINAI_BUILD_ID=$sha" -t "$image:$sha" -t "$image:latest" .
-          docker build -f operations/selfhost/Dockerfile.tools --target tools -t "$image-tools:$sha" -t "$image-tools:latest" .
-          docker push "$image:$sha"
-          docker push "$image:latest"
-          docker push "$image-tools:$sha"
-          docker push "$image-tools:latest"
-      - name: Deploy over verified SSH
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_USER: ${{ secrets.VM_USER }}
-          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
-          VM_SSH_KNOWN_HOSTS: ${{ secrets.VM_SSH_KNOWN_HOSTS }}
-          VM_DEPLOY_PATH: ${{ secrets.VM_DEPLOY_PATH }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          [[ "$VM_HOST" =~ ^[A-Za-z0-9.-]+$ && "$VM_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$VM_DEPLOY_PATH" =~ ^/[A-Za-z0-9_./-]+$ && "$VM_DEPLOY_PATH" != *..* ]]
-          test -n "$VM_SSH_KEY" && test -n "$VM_SSH_KNOWN_HOSTS"
-          install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$VM_SSH_KEY" > "$HOME/.ssh/id_deploy"
-          printf '%s\n' "$VM_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/id_deploy" "$HOME/.ssh/known_hosts"
-          sshargs=(-i "$HOME/.ssh/id_deploy" -o BatchMode=yes -o StrictHostKeyChecking=yes)
-          target="$VM_USER@$VM_HOST"
-          sha=$(git rev-parse HEAD)
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/koonpinai"
-          git archive HEAD | ssh "${sshargs[@]}" "$target" "mkdir -p '$VM_DEPLOY_PATH/releases/$sha' && tar -x -C '$VM_DEPLOY_PATH/releases/$sha'"
-          ssh "${sshargs[@]}" "$target" "set -eu; cd '$VM_DEPLOY_PATH/releases/$sha'; set -a; . '$VM_DEPLOY_PATH/deploy.env'; set +a; export KOONPINAI_WEB_IMAGE='$image:$sha' KOONPINAI_TOOLS_IMAGE='$image-tools:$sha'; exec ./scripts/deploy-vm.sh"
+          : "${VM_DEPLOY_PATH:?Set the VM_DEPLOY_PATH environment variable}"
+          : "${VM_DEPLOY_ENV_FILE:?Set the VM_DEPLOY_ENV_FILE environment variable}"
+          [[ "$VM_DEPLOY_PATH" = /* && "$VM_DEPLOY_ENV_FILE" = /* ]]
+          cd -- "$VM_DEPLOY_PATH"
+          set -a
+          source "$VM_DEPLOY_ENV_FILE"
+          set +a
+          exec ./scripts/deploy-vm.sh
