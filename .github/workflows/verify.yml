@@ -1,10 +1,12 @@
 name: Verify Koonpinai
 on:
   pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.event.pull_request.number }}
+  group: verify-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   application:
@@ -27,6 +29,7 @@ jobs:
           node --version
           npm --version
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -65,6 +68,15 @@ jobs:
           KOONPINAI_BACKUP_DIR: /tmp/ci-backups
           KOONPINAI_BACKUP_REPLICA_DIR: /tmp/ci-replica
         run: docker compose -f operations/selfhost/compose.yaml config --quiet
+      - name: Scan production image when Docker Scout is available
+        run: |
+          set -euo pipefail
+          docker build --build-arg "KOONPINAI_BUILD_ID=$GITHUB_SHA" -t koonpinai-ci:scan .
+          if docker scout version >/dev/null 2>&1; then
+            docker scout cves --exit-code --only-severity high,critical koonpinai-ci:scan
+          else
+            echo "Docker Scout is unavailable on this runner; image scan not performed."
+          fi
       - name: Native PostgreSQL 17 inside isolated verification image
         run: node scripts/rehearse-selfhost-docker.mjs
       - name: Exact production Compose with generated synthetic data only

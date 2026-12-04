@@ -5,12 +5,14 @@ import { auth } from "@/auth";
 import { getMemberRepository } from "@/db";
 import { isFictionalPreview, readAuthSettings } from "./settings";
 import { memberGate } from "./domain";
+import { sessionUserId } from "./session";
 export const currentMember = cache(async () => {
   if (!readAuthSettings()) return null;
   const session = await auth();
-  if (!session?.user.id) return null;
+  const userId = sessionUserId(session);
+  if (!userId) return null;
   try {
-    return await getMemberRepository().find(session.user.id);
+    return await getMemberRepository().find(userId);
   } catch {
     throw new Error("Account service is temporarily unavailable.");
   }

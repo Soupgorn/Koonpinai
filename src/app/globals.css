@@ -101,8 +101,7 @@ button:focus-visible,
 a:focus-visible,
 summary:focus-visible,
 input:focus-visible,
-select:focus-visible,
-.pdf-canvas-scroll:focus-visible {
+select:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
@@ -1462,10 +1461,6 @@ input[type="time"] {
   background: var(--free-bg);
   border-color: transparent;
 }
-.upload-step {
-  max-width: 660px;
-  margin: 0 auto;
-}
 .step-heading {
   text-align: center;
   margin-bottom: 28px;
@@ -1491,16 +1486,6 @@ input[type="time"] {
 .dropzone.is-dragging {
   background: var(--surface);
   border-color: var(--border-hover);
-}
-.upload-symbol {
-  width: 62px;
-  height: 67px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto 22px;
-  background: var(--surface);
-  border-radius: 10px;
-  color: var(--muted-foreground);
 }
 .dropzone h3 {
   font-size: 18px;
@@ -1543,18 +1528,6 @@ input[type="time"] {
   font-size: 10px;
   color: var(--muted-foreground);
   margin-top: 2px;
-}
-.upload-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 22px;
-}
-.upload-footnote {
-  font-size: 10px;
-  color: var(--muted-foreground);
-  text-align: center;
-  margin: 26px auto 10px;
 }
 .form-error {
   padding: 14px 18px;
@@ -1673,12 +1646,6 @@ input[type="time"] {
 }
 .text-link:hover {
   color: var(--primary-hover);
-}
-.pdf-preview {
-  display: block;
-  width: 100%;
-  height: 610px;
-  border: 0;
 }
 .source-disclaimer {
   background: var(--surface);
@@ -2039,55 +2006,6 @@ input[type="time"] {
   align-items: center;
   min-height: 28px;
 }
-.pdf-canvas-preview {
-  background: var(--surface);
-}
-.pdf-preview-controls,
-.pdf-preview-controls > div {
-  display: flex;
-  align-items: center;
-}
-.pdf-preview-controls {
-  gap: 8px;
-  justify-content: space-between;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--card);
-}
-.pdf-preview-controls > div {
-  gap: 2px;
-}
-.pdf-preview-controls span {
-  font-size: 10px;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  min-width: 32px;
-  text-align: center;
-}
-.pdf-preview-controls .button-icon {
-  min-height: 34px;
-  height: 34px;
-  width: 31px;
-  padding: 5px;
-}
-.pdf-canvas-scroll {
-  position: relative;
-  width: 100%;
-  min-height: 240px;
-  max-height: 620px;
-  overflow: auto;
-  padding: 12px;
-}
-.pdf-canvas-scroll canvas {
-  display: block;
-  margin: 0 auto;
-  background: var(--card);
-}
-.pdf-loading {
-  color: var(--muted-foreground);
-  font-size: 11px;
-  margin: 18px 0;
-}
 .source-reference {
   display: flex;
   flex-wrap: wrap;
@@ -2152,9 +2070,6 @@ input[type="time"] {
     position: static;
     scroll-margin-top: 20px;
   }
-  .pdf-canvas-scroll {
-    max-height: 460px;
-  }
 }
 @media (max-width: 700px) {
   .input,
@@ -2163,14 +2078,6 @@ input[type="time"] {
     font-size: 16px;
   }
   .button-sm {
-    min-height: 44px;
-  }
-  .pdf-preview-controls {
-    padding: 7px;
-  }
-  .pdf-preview-controls .button-icon {
-    width: 36px;
-    height: 44px;
     min-height: 44px;
   }
   .source-panel-heading .text-link {
@@ -2821,12 +2728,6 @@ input[type="time"] {
   .dropzone p {
     font-size: 11px;
   }
-  .upload-actions {
-    flex-direction: column;
-  }
-  .upload-actions .button {
-    min-height: 44px;
-  }
   .prepare-step h2 {
     font-size: 25px;
   }
@@ -2868,9 +2769,6 @@ input[type="time"] {
   .source-disclaimer {
     border: 0;
     font-size: 10px;
-  }
-  .pdf-preview {
-    height: 350px;
   }
   .editor-section h3 {
     font-size: 17px;

@@ -40,3 +40,10 @@ test("saved empty timetable means free, missing timetable stays unknown, term an
   assert.ok(html.includes("08:45") && html.includes("12:00") && html.includes("Linear Algebra"));
   assert.ok(!html.includes("API unavailable"));
 });
+
+test('input validation rejects oversized and non-string timetable fields', () => {
+  for (const change of [{name:'x'.repeat(241)}, {code:'x'.repeat(65)}, {section:'x'.repeat(25)}, {room:'x'.repeat(161)}, {name:{type:'application/pdf'}}, {name:42}]) {
+    assert.equal(entryInput.safeParse({...base,...change}).success,false);
+  }
+  assert.equal(termInput.safeParse({name:'x'.repeat(101),start:'2026-08-01',end:'2026-12-31',revision:0}).success,false);
+});
