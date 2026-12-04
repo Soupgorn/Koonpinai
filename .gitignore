@@ -33,3 +33,19 @@ pgdata/
 secrets/
 *.pgpass
 operations/account-reference*.json
+
+# Local work products and editor state.
+work/
+coverage/
+*.tar
+*.tar.gz
+*.bak
+*.orig
+.vscode/
+.idea/
+
+# Local private keys and certificate bundles (committed fixtures remain tracked).
+*.key
+*.pem
+*.p12
+*.pfx

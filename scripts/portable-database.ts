@@ -8,7 +8,7 @@ import {backup,restore,verifyBackup,replicateBackup,connected,projection,retenti
 import {generateBackupKey,outside} from './portable/crypto';
 import {assertPrivatePath,secureDirectory} from './portable/permissions';
 import {configureAccess,verifyAccess} from './portable/access';
-import {executeReviewedMigrations} from '../src/db/migrations';
+import {executeReviewedMigrations, migrationFiles, readLedger, verifyMigrationLedger} from '../src/db/migrations';
 import {databaseErrorCode} from '../src/db/connection';
 
 const configSchema=z.object({version:z.literal(1),kind:z.enum(['source-readonly','self-hosted']),urlFile:z.string(),caFile:z.string(),expectedHost:z.string(),expectedPort:z.number().int().min(1).max(65535),expectedDatabase:z.string().regex(/^[a-zA-Z0-9_]+$/),expectedRole:z.string(),pgBin:z.string(),backupRoot:z.string().optional(),replicaRoot:z.string().optional(),keyFile:z.string().optional(),workRoot:z.string().optional(),runtimePasswordFile:z.string().optional(),migrationPasswordFile:z.string().optional()}).strict();
@@ -47,6 +47,13 @@ async function main(){
    const sql=readFileSync('operations/selfhost/roles.sql','utf8').replace('COMMIT;',`ALTER ROLE koonpinai_runtime PASSWORD '${scram(runtime)}'; ALTER ROLE koonpinai_migrator PASSWORD '${scram(migration)}'; COMMIT;`);await client.query(sql);console.log(JSON.stringify({status:'PASS',newSelfHostedRolesCreated:true}));
   }else if(command==='migrate'){
    if(c.expectedRole!=='koonpinai_migrator')throw Error('DEDICATED_MIGRATION_ROLE_REQUIRED');console.log(JSON.stringify({applied:await executeReviewedMigrations(client,arg('--approve-through'))}));
+  }else if(command==='check-migrations'){
+   await client.query('BEGIN READ ONLY');
+   try {
+    const files=migrationFiles(), rows=await readLedger(client), pending=verifyMigrationLedger(files,rows);
+    if(pending.length)throw Error('MIGRATIONS_PENDING');
+    console.log(JSON.stringify({status:'PASS',applied:rows.length,pending:0}));
+   } finally {await client.query('ROLLBACK');}
   }else if(command==='access'){if(c.expectedRole!=='postgres')throw Error('ADMINISTRATIVE_ACCESS_SETUP_REQUIRED');await configureAccess(client);console.log(JSON.stringify(await verifyAccess(client)));}
   else if(command==='audit'){await client.query('BEGIN READ ONLY');try{const p=await projection(client);console.log(JSON.stringify({counts:Object.fromEntries(Object.entries(p.tables).map(([k,v])=>[k,v.count])),schemaHash:p.schemaHash,ledgerEntries:p.ledger.length}));}finally{await client.query('ROLLBACK');}}
   else throw Error('UNKNOWN_OPERATION');

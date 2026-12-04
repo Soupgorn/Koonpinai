@@ -1,0 +1,13 @@
+# VM-only build overlay; the base Compose file still accepts prebuilt images.
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        KOONPINAI_BUILD_ID: ${KOONPINAI_BUILD_ID:?Source commit required}
+  tools:
+    build:
+      context: ../..
+      dockerfile: operations/selfhost/Dockerfile.tools
+      target: tools

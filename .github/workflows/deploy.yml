@@ -1,0 +1,31 @@
+name: VM CI and deployment
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: koonpinai-vm-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, koonpinai-vm]
+    environment: production
+    timeout-minutes: 120
+    steps:
+      - name: Run VM-local CI and deployment
+        env:
+          VM_DEPLOY_PATH: ${{ vars.VM_DEPLOY_PATH }}
+          VM_DEPLOY_ENV_FILE: ${{ vars.VM_DEPLOY_ENV_FILE }}
+        run: |
+          set -euo pipefail
+          : "${VM_DEPLOY_PATH:?Set the VM_DEPLOY_PATH environment variable}"
+          : "${VM_DEPLOY_ENV_FILE:?Set the VM_DEPLOY_ENV_FILE environment variable}"
+          [[ "$VM_DEPLOY_PATH" = /* && "$VM_DEPLOY_ENV_FILE" = /* ]]
+          cd -- "$VM_DEPLOY_PATH"
+          set -a
+          source "$VM_DEPLOY_ENV_FILE"
+          set +a
+          exec ./scripts/deploy-vm.sh

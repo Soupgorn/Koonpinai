@@ -23,3 +23,15 @@ tmp
 *.pgkey
 pgdata
 secrets
+work
+coverage
+*.tar
+*.tar.gz
+*.bak
+*.orig
+.vscode
+.idea
+*.key
+*.pem
+*.p12
+*.pfx
