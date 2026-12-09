@@ -80,12 +80,19 @@ jobs:
           [[ "$postgres" =~ ^postgres:[^@]+@sha256:[0-9a-f]{64}$ ]]
           postgres="postgres@${postgres##*@}"
           docker pull "$postgres"
+          scan_failed=0
           for image in koonpinai-web:ci koonpinai-tools:ci "$postgres"; do
             image_id=$(docker image inspect --format '{{.Id}}' "$image")
             docker save "$image_id" -o "$scan_dir/image.tar"
-            docker run --rm -v "$scan_dir:/scan" "$SCANNER" image --input /scan/image.tar \
-              --cache-dir /scan/cache --scanners vuln --severity HIGH,CRITICAL --exit-code 1
+            echo "::group::Scan $image ($image_id)"
+            if ! docker run --rm -v "$scan_dir:/scan" "$SCANNER" image --input /scan/image.tar \
+              --cache-dir /scan/cache --scanners vuln --severity HIGH,CRITICAL --exit-code 1; then
+              scan_failed=1
+              echo "::error::Vulnerability scan failed for $image ($image_id)"
+            fi
+            echo "::endgroup::"
           done
+          exit "$scan_failed"
       - name: Package the scanned image IDs and verified build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
