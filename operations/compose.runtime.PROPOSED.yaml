@@ -1,4 +1,5 @@
-# Deployment template only. No credentials in this file; never auto-started.
+# Historical standalone runtime reference for isolated rehearsals.
+# Managed VM releases use scripts/deploy-vm.sh and verified GitHub artifacts.
 services:
   web:
     image: ${KOONPINAI_REVIEWED_IMAGE_DIGEST:?Supply the reviewed immutable image digest}

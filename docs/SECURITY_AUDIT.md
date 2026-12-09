@@ -10,3 +10,9 @@ Audit snapshot: 2026-12-04. This records the checked repository state, not a cla
 - Docker Scout and Trivy were not installed on the audit host, so an image vulnerability scan has not been demonstrated. The VM-only workflow does not currently run an image scanner; independently review image scanning coverage before production deployment.
 
 Do not deploy, migrate, or change credentials solely because these checks pass. The deployment script requires a matching, fully applied migration ledger and performs no schema migrations. Existing backup, migration-compatibility, and rollback approvals remain separate operational gates.
+
+## 2026-12-09 engineering review
+
+The findings above describe the December 4 snapshot. The December 9 PostgreSQL and Node image review supersedes those original version decisions. PostgreSQL server and operator tools now pin PostgreSQL 17.12. As the Node 24.24.0 Docker Hub tag was unavailable during review, both image recipes install the signed-checksum-verified upstream x64 24.24.0 distribution from a pinned clean Debian Bookworm base. The final web and tools images copy only the patched Node binary and inherit no old Node layers. The release bundle also checks the effective Node version. Verify both new images in hosted CI before any promotion.
+
+The Next.js and Auth.js pins remain at 16.4.6 and 5.0.0-beta.32. The existing session shape guard, image pattern restriction and Server Action size limit were reviewed. The confirmed PR #7/#8 defects addressed here were in deployment integrity and coverage. The deployment now requires the exact successful main verification run, image/archive identity, a fresh health result, read-only ledger check and durable promotion/rollback state. Live OIDC, host hardening, off-VM recovery and production settings require separate evidence.

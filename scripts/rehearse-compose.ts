@@ -49,8 +49,32 @@ async function main(){
  const server=(await run('docker',['version','--format','{{.Server.Os}}'])).stdout.trim();const context=JSON.parse((await run('docker',['context','inspect'])).stdout)[0];assertLocalDocker(context.Endpoints?.docker?.Host,process.platform,server);
  if((await run('docker',['info','--format','{{json .SecurityOptions}}'])).stdout.includes('rootless'))throw Error('ROOTFUL_DOCKER_REQUIRED_FOR_UID_REHEARSAL');
  const root=join(tmpdir(),'koonpinai-compose-'+id),pin=sourcePin(process.cwd());
+ const ciRelease=process.argv.find(s=>s.startsWith('--ci-release='))?.slice(13);
  const pairFile=process.argv.find(s=>s.startsWith('--reviewed-pair='))?.slice(16);
- if(pairFile){
+ if(ciRelease!==undefined){
+  if(pairFile || !/^[a-f0-9]{40}$/.test(ciRelease))throw Error('EXACT_CI_COMMIT_REQUIRED');
+  const checkout=(await run('git',['rev-parse','HEAD'])).stdout.trim();assert.equal(checkout,ciRelease);
+  const inspectImage=async (reference:string)=>{
+   const [info]=JSON.parse((await run('docker',['image','inspect',reference])).stdout);
+   assert.match(info.Id,/^sha256:[a-f0-9]{64}$/);
+   return info;
+  };
+  const candidate=await inspectImage('koonpinai-web:ci');
+  const rollback=await inspectImage('koonpinai-web:rollback-fixture');
+  const tool=await inspectImage('koonpinai-tools:ci');
+  assert.notEqual(candidate.Id,rollback.Id);assert.equal(tool.Config.User,'1002:1002');
+  const verify=async (info:typeof candidate,buildId:string)=>{
+   const code="import('/app/runtime/artifact.mjs').then(({verifyArtifact})=>{const f=require('fs'),c=require('crypto');const pin=c.createHash('sha256').update(f.readFileSync('/app/runtime-artifact.json')).digest('hex');const m=verifyArtifact('/app',pin);process.stdout.write(JSON.stringify({...m,files:undefined,artifactSha256:pin}));}).catch(()=>process.exit(1));";
+   const metadata=JSON.parse((await run('docker',['run','--rm','--network','none','--read-only','--cap-drop','ALL','--entrypoint','node',info.Id,'-e',code])).stdout);
+   assert.match(metadata.artifactSha256,/^[a-f0-9]{64}$/);
+   validateImage(info.Config,metadata,metadata.artifactSha256,buildId);
+   return {imageId:info.Id,artifactSha256:metadata.artifactSha256,sourcePin:buildId};
+  };
+  await verify(candidate,ciRelease);
+  reviewedRollback=await verify(rollback,ciRelease+'-rollback');
+  images.web=candidate.Id;images.tools=tool.Id;
+  progress('verified CI candidate and distinct synthetic rollback fixture');
+ }else if(pairFile){
   if(!outside(pairFile,process.cwd()))throw Error('EXTERNAL_REVIEWED_PAIR_REQUIRED');assertPrivatePath(pairFile);
   const pair=JSON.parse(readFileSync(pairFile,'utf8'));await verifyReleaseFiles(dirname(pairFile),pair);
   const select=(kind:string)=>{const i=pair.images.find((v:{kind:string})=>v.kind===kind);return {imageId:i?.imageId,artifactSha256:i?.artifactSha256,sourcePin:i?.sourcePin};};
@@ -89,6 +113,8 @@ async function main(){
  }
  progress('migrations and restricted account/timetable canaries');
  await tools(source,['migrate','--config=/run/operator/migration.json','--approve-target=koonpinai','--approve-through=0002']);await tools(source,['access','--config=/run/operator/admin.json','--approve-target=koonpinai']);
+ const ledgerCheck=await tools(source,['check-migrations','--config=/run/operator/migration.json']);
+ assert.deepEqual(JSON.parse(ledgerCheck.stdout),{status:'PASS',applied:3,pending:0});
  const exercise=JSON.parse((await probe(source,'exercise')).stdout);assert.equal(exercise.status,'PASS');checks.push(...exercise.checks);
  const before=JSON.parse((await probe(source,'inspect')).stdout).projection;assert.equal(before.ledger.length,3);
  progress('encrypted backup and independent restore');
@@ -129,16 +155,19 @@ async function main(){
  const restartedBinding=web.NetworkSettings.Ports['3000/tcp'];assert.equal(restartedBinding.length,1);assert.equal(restartedBinding[0].HostIp,'127.0.0.1');port=Number(restartedBinding[0].HostPort);
  assert.equal((await http(port,'/my-timetable',cookie)).status,200);checks.push('Same-image Compose restart preserves sessions and data; ephemeral loopback port is rediscovered; different-artifact rollback requires separate evidence');
  if(reviewedRollback){
-  progress('rollback to distinct sealed image with unchanged database');
-  const manifestFile=join(source.dirs.web,'koonpinai-runtime-manifest.json');assertFixtureRoot(fixture.root,fixture.marker);
-  // The web mount belongs to UID1001 with mode0700. Change only this reviewed
-  // synthetic manifest pin as the existing sudo operator; never weaken its ACL.
-  const changePin="const fs=require('fs'),p=process.argv[1];if(!fs.lstatSync(p).isFile()||fs.lstatSync(p).isSymbolicLink())throw Error('FIXTURE_MANIFEST_REQUIRED');const m=JSON.parse(fs.readFileSync(p));if(m.artifactSha256!==process.argv[2])throw Error('FIXTURE_ARTIFACT_PIN_MISMATCH');m.artifactSha256=process.argv[3];fs.writeFileSync(p,JSON.stringify(m));";
-  await compose(source,['stop','--timeout','40','web']);await run('sudo',['-n','node','-e',changePin,manifestFile,artifactPin,reviewedRollback.artifactSha256]);images.web=reviewedRollback.imageId;exercisedWebImages.add(images.web);
+  progress('rollback to distinct verified image with unchanged database');
+  assertFixtureRoot(fixture.root,fixture.marker);
+  // Change only the isolated manifest as its actual owner, using the staged image's Node.
+  const changePin="const fs=require('fs'),p='/fixture/koonpinai-runtime-manifest.json';if(!fs.lstatSync(p).isFile()||fs.lstatSync(p).isSymbolicLink())throw Error('FIXTURE_MANIFEST_REQUIRED');const m=JSON.parse(fs.readFileSync(p));if(m.artifactSha256!==process.argv[1])throw Error('FIXTURE_ARTIFACT_PIN_MISMATCH');m.artifactSha256=process.argv[2];fs.writeFileSync(p,JSON.stringify(m));";
+  await compose(source,['stop','--timeout','40','web']);
+  await run('docker',['run','--rm','--network','none','--read-only','--cap-drop','ALL','--user','1001:1001',
+   '--mount','type=bind,src='+source.dirs.web+',dst=/fixture','--entrypoint','node',images.web,
+   '-e',changePin,artifactPin,reviewedRollback.artifactSha256]);
+  images.web=reviewedRollback.imageId;exercisedWebImages.add(images.web);
   await compose(source,['up','--detach','--no-deps','web']);const rolledBack=await waitHealthy(source,'web');assert.equal(rolledBack.Config.Image,reviewedRollback.imageId);
   const binding=rolledBack.NetworkSettings.Ports['3000/tcp'];assert.equal(binding[0].HostIp,'127.0.0.1');port=Number(binding[0].HostPort);
   assert.equal((await http(port,'/my-timetable',cookie)).status,200);assert.deepEqual(JSON.parse((await probe(source,'inspect')).stdout).projection,before);
-  checks.push('Distinct sealed same-policy image rollback starts healthy, preserves encrypted session, every record and exact ledger, without database rollback');
+  checks.push('Distinct same-policy image rollback starts healthy, preserves encrypted session, every record and exact ledger, without database rollback');
  }
  const allSecrets=fixture.projects.flatMap(p=>Object.values(p.secrets));for(const p of fixture.projects)for(const cid of await ownedResources(p,'container')){const logs=await run('docker',['logs',cid],{allowFailure:true});assert.ok(!allSecrets.some(s=>logs.stdout.includes(s)||logs.stderr.includes(s)),'STAGING_SECRET_LOGGING');}
  for(const image of new Set([...Object.values(images),...exercisedWebImages])){const history=(await run('docker',['history','--no-trunc',image])).stdout;assert.ok(!allSecrets.some(s=>history.includes(s)),'STAGING_SECRET_IN_IMAGE_HISTORY');}

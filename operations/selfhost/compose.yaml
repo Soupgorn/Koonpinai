@@ -1,7 +1,7 @@
 name: koonpinai
 services:
   postgres:
-    image: postgres:17.11-bookworm@sha256:858bb5e98eed02eb8cafbcdc007f9a65d1b613972028944a8ec2133ccaf80d27
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
     user: '999:999'
     environment:
       POSTGRES_DB: koonpinai
@@ -67,7 +67,11 @@ services:
     volumes:
       - ${KOONPINAI_OPERATOR_SECRET_DIR:?Separate operator-only directory required}:/run/operator:ro
       - ${KOONPINAI_BACKUP_DIR:?External encrypted backup directory required}:/backups
-      - ${KOONPINAI_BACKUP_REPLICA_DIR:?Off-VM mounted encrypted replica directory required}:/replica
+      - type: bind
+        source: ${KOONPINAI_BACKUP_REPLICA_DIR:?Off-VM mounted encrypted replica directory required}
+        target: /replica
+        bind:
+          create_host_path: false
     tmpfs:
       - /tmp:size=32m,uid=1002,gid=1002,mode=0700
       - /work:size=128m,uid=1002,gid=1002,mode=0700

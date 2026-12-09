@@ -91,10 +91,6 @@ The true-vector penguin master and export provenance are in [public/brand](publi
 
 See [docs/MERGE_RECONCILIATION.md](docs/MERGE_RECONCILIATION.md) for the exact branch comparison, conflict decisions and verification limits. No commit, push, production cutover or migration is implied by local reconciliation.
 
-### VM deployment automation
+### Verification and VM promotion
 
-The `VM CI and deployment` workflow runs only on a dedicated `self-hosted`, `linux`, `koonpinai-vm` runner on the VM; it does not publish images to a registry or run tests, audits, or builds on GitHub-hosted runners. Configure the protected `production` environment variables `VM_DEPLOY_PATH` (a clean Git checkout) and `VM_DEPLOY_ENV_FILE` (an absolute path to a private, trusted shell configuration file outside the checkout). Provision Git, Node/npm, Docker Compose, Python 3 and `flock`, plus the directories in `operations/selfhost/compose-paths.EXAMPLE.conf`. The runner account needs access to the runtime manifest while preserving UID 1001 ownership; Docker socket access is root-equivalent. Restrict this runner to trusted main-branch workflows.
-
-On `main` pushes or manual dispatch, the script fetches and fast-forwards `main`, installs dependencies, runs typecheck, lint, unit tests and the high-severity npm audit, then builds both images locally with Compose. It checks the migration ledger without applying DDL, starts the services, and waits for health. An unhealthy update restores the prior web image and manifest; this does not reverse database migrations. Backups, migration compatibility and production cutover remain separate operational approvals. Browser E2E is not part of this deployment gate.
-
-[VM CI/CD setup](docs/VM_CI_CD.md) describes the self-hosted workflow and an alternative minimal SSH-trigger approach. [Security audit snapshot](docs/SECURITY_AUDIT.md) records remaining scanner limits.
+GitHub-hosted CI verifies pull requests and main. A successful main run publishes the scanned web and tools image bundle for that commit. The manual production workflow resolves the verified run and requires a protected environment before VM-local promotion. Promotion loads the verified images, checks the provisioned database, and accepts the web release after readiness. Configuration, privileges, backup mounts, and the approval sequence are in [VM CI/CD](docs/VM_CI_CD.md) and the [production readiness plan](docs/PRODUCTION_OPERATIONS_PLAN.md).
