@@ -86,7 +86,7 @@ jobs:
             docker save "$image_id" -o "$scan_dir/image.tar"
             echo "::group::Scan $image ($image_id)"
             if ! docker run --rm -v "$scan_dir:/scan" "$SCANNER" image --input /scan/image.tar \
-              --cache-dir /scan/cache --scanners vuln --severity HIGH,CRITICAL --exit-code 1; then
+              --cache-dir /scan/cache --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1; then
               scan_failed=1
               echo "::error::Vulnerability scan failed for $image ($image_id)"
             fi

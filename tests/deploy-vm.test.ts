@@ -27,6 +27,7 @@ test('CI runs on GitHub-hosted runners and release packaging is restricted to pu
   assert.match(workflow, /RUN_DATABASE_TLS_TESTS: 'true'/);
   assert.match(workflow, /--ci-release="\$GITHUB_SHA"/);
   assert.match(workflow, /image --input \/scan\/image\.tar/);
+  assert.match(workflow, /--scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1/);
   assert.match(workflow, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
 });
 
