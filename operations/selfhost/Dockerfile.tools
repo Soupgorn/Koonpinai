@@ -1,11 +1,40 @@
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS dependencies
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+# Fetch the signed-checksum-verified upstream Linux amd64 release.
+FROM scratch AS node-release
+ADD --checksum=sha256:dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz /node.tar.gz
+
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS os-base
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates libatomic1 libstdc++6 \
+      libc-bin=2.41-12+deb13u6 libzstd1=1.5.7+dfsg-1+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM os-base AS patched-node
+ARG TARGETARCH
+ENV NODE_VERSION=24.24.0
+RUN --mount=from=node-release,source=/node.tar.gz,target=/tmp/node.tar.gz,ro \
+    test "$TARGETARCH" = amd64 \
+    && tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1 \
+    && test "$(node --version)" = "v$NODE_VERSION" \
+    && npm --version
+
+FROM patched-node AS dependencies
 WORKDIR /tool
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
-FROM postgres:17.11-bookworm@sha256:858bb5e98eed02eb8cafbcdc007f9a65d1b613972028944a8ec2133ccaf80d27 AS tools
+FROM patched-node AS runtime-dependencies
+WORKDIR /tool
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+FROM postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 AS tools
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libc-bin=2.41-12+deb13u6 libzstd1=1.5.7+dfsg-1+deb13u1 \
+      openssl=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=dependencies /usr/local/bin/node /usr/local/bin/node
 WORKDIR /tool
-COPY --from=dependencies /tool/node_modules ./node_modules
+COPY --from=runtime-dependencies /tool/node_modules ./node_modules
 COPY package.json tsconfig.json ./
 COPY src ./src
 COPY scripts ./scripts
@@ -18,6 +47,7 @@ ENTRYPOINT ["node", "node_modules/tsx/dist/cli.mjs", "scripts/portable-database.
 
 # Test-only target. Browser/OS packages never enter the production web/tools target.
 FROM tools AS verification
+COPY --from=dependencies /tool/node_modules ./node_modules
 COPY operations/runtime-role.PROPOSED.sql operations/student-timetables.rollback.PROPOSED.sql ./operations/
 USER root
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
