@@ -14,6 +14,19 @@ Only a main push run can upload an artifact with deployable images. The bundle c
 4. Dispatch manually on main with the current full commit and its successful verification run ID. The hosted gate checks repository, workflow ID, push event, branch, exact commit, final conclusion, run attempt and unique unexpired artifact. The protected job independently rechecks GitHub and requires the same artifact ID. The operator CLI uses the same provenance check. The downloader verifies the raw GitHub ZIP digest before reading it, accepts only the two bounded regular-file entries, and checks the embedded image archive digest before Docker loads it. A stale or differently approved SHA fails closed. Dispatch from an older SHA is intentionally unsupported by this workflow.
 5. A dedicated runner with UID/GID 1001 needs access to the local rootful Docker socket. Treat Docker access as root-equivalent. Keeping the runtime directories separate still constrains the web container and other host users. Use a trusted maintenance checkout for the backup systemd service. Production backup and deploy share one durable host lock.
 
+## Manual operator promotion (without a VM runner)
+
+1. Leave `KOONPINAI_ENABLE_VM_DEPLOY` unset. In GitHub Actions, select the successful `Verify Koonpinai` **push to main** run for the approved full commit SHA. Confirm both jobs succeeded and the deployable artifact from that run attempt is still available. A pull request run is not deployable.
+2. On the Linux VM, use a trusted checkout at that exact commit and an authorized deployment operator. Prepare the root-controlled configuration, healthy PostgreSQL with the reviewed migrations, and replica mount described below. Run:
+
+   ```bash
+   ./scripts/deploy-vm.sh <commit> <verification_run_id> <config_path>
+   ```
+
+   Replace the placeholders with the full SHA, numeric GitHub Actions run ID, and absolute path to the deployment config (for example, `/etc/koonpinai/deploy.env`).
+
+3. Require a successful exit before accepting the release. The CLI checks GitHub provenance and artifact digests, then switches only web and verifies that the expected image is healthy. If promotion fails, follow the recovery guidance below; do not rebuild on the VM or bypass verification.
+
 ## On-VM state and recovery
 
 Use [the deployment config template](../operations/selfhost/deploy.EXAMPLE.conf). The parser accepts literal assignments with no shell evaluation. The config and its parents must be root-controlled, and the file must be runner-readable. Runtime, manifest staging and state directories have UID/GID 1001 and mode 0700. Runtime files are exactly five and mode 0400. Manifest staging is a separate directory on the same filesystem. The deployment requires a separately mounted NFS/NFSv4/CIFS filesystem, with the exact source, mountpoint and type from the approved config. Use a distinct off-VM system and secure export transport.
