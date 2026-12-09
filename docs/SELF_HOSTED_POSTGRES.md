@@ -12,7 +12,7 @@ October 23: retained functional rehearsals remain PASS. After the owner's connec
 
 ## Services and version pins
 
-`operations/selfhost/compose.yaml` separates the web service, PostgreSQL and opt-in operator tools. PostgreSQL is **17.12**, the reviewed PostgreSQL 17 security release, pinned to `postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7`. Both Dockerfiles use a digest-pinned Bookworm base plus the checksum-pinned upstream Node.js 24.24.0 Linux x64 distribution. The production image architecture is linux/amd64. The managed runtime and release tools use the reviewed Next.js **16.4.6** pin in `runtime/secrets.mjs`. Review that pin alongside the dependency manifest and lockfile before upgrading.
+`operations/selfhost/compose.yaml` separates the web service, PostgreSQL and opt-in operator tools. PostgreSQL is **17.12**, the reviewed PostgreSQL 17 security release, pinned to `postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9`. Both Dockerfiles use a digest-pinned Bookworm base plus the checksum-pinned upstream Node.js 24.24.0 Linux x64 distribution. The production image architecture is linux/amd64. The managed runtime and release tools use the reviewed Next.js **16.4.6** pin in `runtime/secrets.mjs`. Review that pin alongside the dependency manifest and lockfile before upgrading.
 
 | Service | Access and lifecycle | Initial limits |
 | --- | --- | --- |

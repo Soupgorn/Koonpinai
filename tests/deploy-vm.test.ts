@@ -35,7 +35,7 @@ test('production and operator images synchronize patched runtime and database pi
   const tools = source('operations/selfhost/Dockerfile.tools');
   const compose = source('operations/selfhost/compose.yaml');
   const nodePin = /ADD --checksum=sha256:[a-f0-9]{64} https:\/\/nodejs\.org\/dist\/v24\.24\.0\/[^ ]+ /;
-  const postgresPin = /postgres:17\.12-bookworm@sha256:[a-f0-9]{64}/;
+  const postgresPin = /postgres:17\.12-trixie@sha256:[a-f0-9]{64}/;
   assert.ok(web.match(nodePin) && tools.match(postgresPin));
   assert.equal(web.match(nodePin)?.[0], tools.match(nodePin)?.[0]);
   assert.equal(compose.match(postgresPin)?.[0], tools.match(postgresPin)?.[0]);
