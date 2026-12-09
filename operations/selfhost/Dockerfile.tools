@@ -22,13 +22,18 @@ FROM patched-node AS dependencies
 WORKDIR /tool
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
+FROM patched-node AS runtime-dependencies
+WORKDIR /tool
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
 FROM postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 AS tools
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libc-bin=2.41-12+deb13u6 libzstd1=1.5.7+dfsg-1+deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=dependencies /usr/local/bin/node /usr/local/bin/node
 WORKDIR /tool
-COPY --from=dependencies /tool/node_modules ./node_modules
+COPY --from=runtime-dependencies /tool/node_modules ./node_modules
 COPY package.json tsconfig.json ./
 COPY src ./src
 COPY scripts ./scripts
@@ -41,6 +46,7 @@ ENTRYPOINT ["node", "node_modules/tsx/dist/cli.mjs", "scripts/portable-database.
 
 # Test-only target. Browser/OS packages never enter the production web/tools target.
 FROM tools AS verification
+COPY --from=dependencies /tool/node_modules ./node_modules
 COPY operations/runtime-role.PROPOSED.sql operations/student-timetables.rollback.PROPOSED.sql ./operations/
 USER root
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
