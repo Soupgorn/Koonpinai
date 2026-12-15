@@ -113,6 +113,8 @@ The command matches the fixed issuer and exact subject, updates an existing reco
 
 **Sign out of Koonpinai** is a protected POST/Server Action. It revokes the application session record, clears the Auth.js cookie and returns to `/login?signedOut=local`. Replaying that revoked cookie is rejected. Clearing this application session **does not terminate the KMITL Keycloak session**; the interface says so. Database availability is required to persist revocation, and database reads fail closed during an outage.
 
+Every authorization request sends `prompt=login`, so KMITL asks for credentials again instead of reusing its remaining session. This was added after reports of a 502 from the university SSO host when signing in again after a local sign-out; that it resolves the 502 still needs confirmation with a real account.
+
 Discovery advertises RP-Initiated Logout and an end-session endpoint. Full university SSO logout is deliberately **not enabled**: the client's registered `post_logout_redirect_uri` and ID-token-hint requirements have not been verified. Provider ID tokens are intentionally not retained. A future implementation must verify the actual client registrations, protect the logout initiation and return state, and use the provider-supported protocol and a server-held ID token hint if required. Do not replace logout with an unauthenticated link or the legacy refresh-token POST mechanism.
 
 ## Student timetable ownership and privacy

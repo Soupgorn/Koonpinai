@@ -37,6 +37,7 @@ test("mocked OIDC code flow uses S256/state/nonce and persists/reuses the issuer
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.ok(url.searchParams.get("state"));
   assert.ok(url.searchParams.get("nonce"));
+  assert.equal(url.searchParams.get("prompt"), "login");
   let response = await f.callback();
   assert.equal(response.headers.get("location"), f.settings.origin + "/");
   assert.ok(f.pkceChecked());

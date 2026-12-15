@@ -82,6 +82,8 @@ export function createAuthConfig(
             scope: "openid profile email",
             response_type: "code",
             response_mode: "query",
+            // Local sign-out keeps the KMITL session; always ask KMITL to reauthenticate.
+            prompt: "login",
           },
         },
         [customFetch]: transport.fetch,
