@@ -6,8 +6,7 @@ export default function NotFound() {
     <main id="main" className="main-container">
       <div className="empty-state page-empty">
         <MapPin size={35} strokeWidth={1.4} />
-        <h1>A little off the timetable.</h1>
-        <p>This page is unavailable. Head back to find your friends.</p>
+        <h1>Page not found</h1>
         <Button asChild>
           <Link href="/">
             <ArrowLeft size={15} />

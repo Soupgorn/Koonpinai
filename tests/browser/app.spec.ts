@@ -103,7 +103,7 @@ test("profile has accurate status, accessible class details, responsive timetabl
   ).toBeVisible();
   await page.goto("/friends/does-not-exist");
   await expect(
-    page.getByRole("heading", { name: "A little off the timetable." }),
+    page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
 });
 test("admin manages approvals and views members without timetable editing or PDF management", async ({
@@ -114,8 +114,10 @@ test("admin manages approvals and views members without timetable editing or PDF
     page.getByRole("heading", { name: "Approved members", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Account approvals. Students manage their own classes."),
+    page.getByRole("heading", { name: "Admin dashboard", level: 1 }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage account access" })).toHaveAttribute("href", "/admin/access");
+  await expect(page.getByRole("button", { name: /edit class|add class/i })).toHaveCount(0);
   await expect(page.locator("input[type=file]")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /import/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add friend" })).toHaveCount(0);

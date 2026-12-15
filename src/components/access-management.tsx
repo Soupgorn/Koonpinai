@@ -21,7 +21,6 @@ export function AccessManagement() {
       <div className="page-heading">
         <div>
           <h1>Access management</h1>
-          <p>Review access to shared timetables.</p>
         </div>
       </div>
       <DemoNotice />
@@ -34,7 +33,7 @@ export function AccessManagement() {
       <p className="access-warning">
         <Info size={17} />
         <span>
-          Sample accounts. Status changes here grant no real access.
+          Preview only · Sample accounts
         </span>
       </p>
       <section aria-label="Account access" className="access-list">
@@ -59,7 +58,7 @@ export function AccessManagement() {
                     ),
                   );
                   setNotice(
-                    `${person.name}: ${status.toLowerCase()} in this preview only. No real access changed.`,
+                    `${person.name}: ${status.toLowerCase()}. No real access changed.`,
                   );
                 }}
               >

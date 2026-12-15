@@ -52,12 +52,7 @@ export function Onboarding() {
   return (
     <main id="main" className="onboarding">
       <aside>
-        <h1>
-          Let’s put a name
-          <br />
-          to your timetable.
-        </h1>
-        <p>A familiar nickname makes it easier for people to find you.</p>
+        <h1>Set up your profile</h1>
         <div className="onboard-preview">
           <span className="avatar avatar-large">
             {draft.nickname[0]?.toUpperCase() || "?"}
@@ -73,8 +68,7 @@ export function Onboarding() {
         <div className="aside-reassurance">
           <ShieldCheck size={23} />
           <p>
-            Your timetable will only be shared after you acknowledge the policy
-            and access is approved.
+            Sharing requires policy acknowledgement and account approval.
           </p>
         </div>
       </aside>
@@ -88,8 +82,7 @@ export function Onboarding() {
         }}
       >
         <Steps step={0} />
-        <h2>What should we call you?</h2>
-        <p>Your nickname appears beside your timetable.</p>
+        <h2>Profile details</h2>
         <label className="field">
           <span>Nickname</span>
           <input
@@ -122,7 +115,7 @@ export function Onboarding() {
           />
         </label>
         <p className="help">
-          Use fictional details while exploring this preview.
+          Use fictional details in this preview.
         </p>
         <Button type="submit">
           Continue to sharing policy
@@ -138,14 +131,7 @@ export function SharingPolicy() {
   return (
     <main id="main" className="onboard-single">
       <Steps step={1} />
-      <h1>
-        A shared timetable.
-        <br />A little more clarity.
-      </h1>
-      <p>
-        Before you continue, here’s what timetable sharing will mean in
-        Koonpinai.
-      </p>
+      <h1>Timetable sharing policy</h1>
       <div className="policy-list">
         <div>
           <Users size={23} />
@@ -215,53 +201,40 @@ export function SharingPolicy() {
   );
 }
 export function PendingApproval() {
-  const { profile, policyAccepted, profileCompleted } = usePersonalPreview();
+  const { policyAccepted, profileCompleted } = usePersonalPreview();
   return (
     <main id="main" className="approval">
       <Steps step={2} />
       <Clock3 className="approval-symbol" size={38} />
-      <h1>
-        A little pause
-        <br />
-        before you’re in.
-      </h1>
-      <p>
-        This is the pending approval screen for {profile.nickname}. In the
-        connected service, approved students will be able to see one another’s
-        timetables.
-      </p>
+      <h1>Waiting for approval</h1>
       <div className="approval-list">
         <div>
           {profileCompleted ? <Check size={18} /> : <Info size={18} />}
           <span>
             {profileCompleted
-              ? "Profile preview completed"
-              : "Profile details are a fictional preview"}
+              ? "Profile complete"
+              : "Profile incomplete"}
           </span>
         </div>
         <div>
           {policyAccepted ? <Check size={18} /> : <Info size={18} />}
           <span>
             {policyAccepted
-              ? "Sharing policy acknowledged in this preview"
-              : "Sharing policy has not been acknowledged"}
+              ? "Policy acknowledged"
+              : "Policy acknowledgement required"}
           </span>
         </div>
         <div>
           <Clock3 size={18} />
-          <span>Account approval is not connected</span>
+          <span>Preview only</span>
         </div>
       </div>
       <div className="approval-help">
         <strong>No request has been submitted.</strong>
-        <p>
-          Real sign-in and administrator approval will be added with server-side
-          authorization.
-        </p>
       </div>
       <Button asChild>
         <Link href="/">
-          Explore the fictional dashboard
+          View sample dashboard
           <ArrowRight size={17} />
         </Link>
       </Button>
@@ -292,14 +265,14 @@ export function AccountSettings() {
       <section className="settings-section">
         <div>
           <h2>Your profile</h2>
-          <p>This preview uses fictional information.</p>
+          <p>Sample profile</p>
         </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setProfile({ ...draft, nickname: draft.nickname.trim() });
             setNotice(
-              "Profile updated for this preview only. It resets on reload.",
+              "Profile updated. Changes reset on reload.",
             );
           }}
         >
@@ -341,10 +314,6 @@ export function AccountSettings() {
       <section className="settings-section">
         <div>
           <h2>Appearance</h2>
-          <p>
-            Your choice is remembered on this device. System follows your
-            device’s appearance.
-          </p>
         </div>
         <div
           className="appearance-options"
@@ -371,19 +340,18 @@ export function AccountSettings() {
         </div>
       </section>
       <section className="settings-section">
-        <div><h2>Your timetable</h2><p>Add classes and manage your semester.</p></div>
+        <div><h2>Your timetable</h2></div>
         <Link className="button button-outline" href="/my-timetable">Manage my timetable</Link>
       </section>
       <section className="settings-section">
         <div>
           <h2>Sharing & access</h2>
-          <p>Review your sharing policy and access.</p>
         </div>
         <div>
           <p>
             {policyAccepted
-              ? "Policy acknowledged in this preview."
-              : "Sharing policy not yet acknowledged in this preview."}
+              ? "Policy acknowledged"
+              : "Policy acknowledgement required"}
           </p>
           <Link className="button button-outline" href="/onboarding/policy">
             Review sharing policy

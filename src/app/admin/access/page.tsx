@@ -13,8 +13,7 @@ export default async function Page() {
     <main id="main" className="main-container">
       <div className="page-heading">
         <div>
-          <h1>A familiar, trusted circle.</h1>
-          <p>Review account access to shared timetables.</p>
+          <h1>Access management</h1>
         </div>
       </div>
       <section aria-label="Account access" className="access-list">

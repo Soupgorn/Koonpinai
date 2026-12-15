@@ -23,11 +23,7 @@ export default async function Page({
     <main id="main" className="auth-page">
       <section className="auth-card" aria-labelledby="login-heading" lang="th">
         <div className="auth-brand"><BrandLogo /></div>
-        <h1 id="login-heading">เวลาว่างตรงกัน<br />เจอกันง่ายขึ้น</h1>
-        <p className="auth-description">
-          เช็กตารางเรียน หาเวลาว่างของเพื่อน<br />
-          แล้วนัดเจอกันได้ง่ายกว่าเดิม
-        </p>
+        <h1 id="login-heading">หาเวลาว่างกับเพื่อน</h1>
         <form action={signInWithKmitl}>
           <LoginSubmit configured={configured} />
         </form>
@@ -37,7 +33,7 @@ export default async function Page({
           </p>
         ) : !configured ? (
           <p className="auth-feedback" role="status">
-            เข้าสู่ระบบยังไม่พร้อมใช้งาน กรุณาลองใหม่ภายหลัง
+            ยังเข้าสู่ระบบไม่ได้ ลองใหม่ภายหลัง
           </p>
         ) : null}
       </section>

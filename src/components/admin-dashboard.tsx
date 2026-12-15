@@ -12,7 +12,7 @@ export function DemoNotice() {
       <p>
         <strong>Interface preview</strong>
         <span>
-          Access changes stay in memory and do not change real accounts.
+          Changes don’t affect real accounts.
         </span>
       </p>
     </div>
@@ -33,8 +33,7 @@ export function AdminDashboard({
       </Link>
       <div className="admin-heading">
         <div>
-          <h1>A little behind the scenes.</h1>
-          <p>Account approvals. Students manage their own classes.</p>
+          <h1>Admin dashboard</h1>
         </div>
         <Button asChild variant="outline">
           <Link href="/admin/access">
@@ -51,7 +50,7 @@ export function AdminDashboard({
       </nav>
       {sample && (
         <p className="preview-notice">
-          Fictional members for interface preview. No real account data is changed.
+          Preview only · Sample members
         </p>
       )}
 
@@ -59,9 +58,6 @@ export function AdminDashboard({
         <div className="section-heading">
           <div>
             <h2>Approved members</h2>
-            <p>
-              Timetables appear only when access and sharing are authorized.
-            </p>
           </div>
         </div>
         <div className="access-list">
@@ -84,7 +80,6 @@ export function AdminDashboard({
           {!initialFriends.length && (
             <div className="empty-state">
               <h3>No approved members yet.</h3>
-              <p>Use access management to review account requests.</p>
             </div>
           )}
         </div>

@@ -30,7 +30,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
     if (result.error || !result.snapshot) { setError(result.error || "No changes were saved. Try again."); return; }
     const s = result.snapshot;
     setCurrent(previous => ({ ...previous, semester: s.semester, sessions: s.sessions, published: true, timetable: { revision: s.revision, updatedAt: s.updatedAt, storageReady: true } }));
-    setMode(null); setNotice(sample ? `${message} Preview only; changes reset on reload.` : message);
+    setMode(null); setNotice(sample ? `${message} Changes reset on reload.` : message);
   }
   function run(task: () => Promise<TimetableResult>, message: string) {
     setError(""); transition(async () => { try { apply(await task(), message); } catch { setError("The request did not complete. Check your connection and try again."); } });
@@ -60,7 +60,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
   }
   const view = { ...current, ...(sample ? { ...profile, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
   return <main id="main" className="main-container timetable-manager">
-    {!ready && <div className="form-error" role="status"><strong>Timetable storage is not enabled yet.</strong><p>Your account is safe. An administrator must approve and apply the reviewed database migration before you can save classes.</p></div>}
+    {!ready && <div className="form-error" role="status"><strong>Saving classes is unavailable.</strong></div>}
     {notice && <p className="form-notice" role="status">{notice}</p>}
     <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
       <Button variant="outline" disabled={!ready} onClick={() => { setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>
@@ -70,7 +70,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
     <Dialog open={mode !== null} onOpenChange={open => { if (!open && !pending) setMode(null); }}>
       <DialogContent className="timetable-editor" onEscapeKeyDown={e => { if (pending) e.preventDefault(); }} onPointerDownOutside={e => { if (pending) e.preventDefault(); }}>
         <DialogTitle className="dialog-title">{mode === "term" ? "Your semester" : deleting ? "Delete this class?" : draft.id ? "Edit class" : "Add a class"}</DialogTitle>
-        <DialogDescription className="dialog-description">{mode === "term" ? "Weekly classes repeat within these dates. Changing dates keeps your existing classes." : deleting ? "This removes only this entry from your timetable. This cannot be undone." : "Add the weekly session as it appears on your schedule. Times are in Bangkok."}</DialogDescription>
+        <DialogDescription className="dialog-description">{mode === "term" ? "Changing semester dates keeps existing classes." : deleting ? "This removes only this entry from your timetable. This cannot be undone." : "Weekly class · Bangkok time"}</DialogDescription>
         {mode === "term" ? <form onSubmit={saveSemester} className="timetable-editor-form">
           <fieldset disabled={pending}>
             <label className="field"><span>Semester name</span><input required maxLength={100} value={term.name} onChange={e => setTerm({ ...term, name: e.target.value })} placeholder="Semester 1 / 2569" /></label>

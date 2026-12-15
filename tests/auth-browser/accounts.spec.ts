@@ -231,7 +231,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
     ).toBeVisible();
     await page.goto("/admin/access");
     await expect(
-      page.getByRole("heading", { name: "A little off the timetable." }),
+      page.getByRole("heading", { name: "Page not found" }),
     ).toBeVisible();
     // Only disposable harness accounts receive a temporary test admin role.
     await db.update(members).set({ role: "admin" }).where(eq(members.id, id));
@@ -300,7 +300,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
       .where(eq(members.id, id));
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: "Your access is paused." }),
+      page.getByRole("heading", { name: "Access suspended" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Sign out of Koonpinai" }).click();
     await expect(page).toHaveURL(/\/login\?signedOut=local$/);

@@ -84,12 +84,11 @@ export function FriendProfile({
         <p className="timetable-help">
           <Info size={16} />
           <span>
-            Development preview. Your timetable starts empty. Changes stay in memory
-            and reset when you reload.
+            Development preview. Changes reset on reload.
           </span>
         </p>
       )}
-      {personal && !sample && <p className="timetable-sharing">Only you can edit this timetable. It is shared only while your account is approved and the current policy is acknowledged.</p>}
+      {personal && !sample && <p className="timetable-sharing">Sharing requires approval and current policy acknowledgement.</p>}
       {friend.sessions.length > 0 && (status && now ? (
         <section className="schedule-summary" aria-label="Current availability">
           <div>
@@ -118,13 +117,12 @@ export function FriendProfile({
               ) : next ? (
                 `Free until ${nextLabel(next, now)}`
               ) : (
-                "No upcoming classes on this timetable."
+                "No upcoming classes"
               )}
             </p>
             {status.current.length > 1 && (
               <p className="overlap-note">
-                {status.current.length} classes overlap right now. Check the
-                timetable before making plans.
+                {status.current.length} classes overlap now.
               </p>
             )}
           </div>
@@ -144,8 +142,8 @@ export function FriendProfile({
                 {current
                   ? `Next break at ${status.freeAt}`
                   : status.kind === "free" || status.kind === "upcoming"
-                    ? "A little time for you"
-                    : "Availability unavailable"}
+                    ? "Free now"
+                    : "Availability unknown"}
               </strong>
               <span>
                 {current
@@ -161,22 +159,22 @@ export function FriendProfile({
         <div className="summary-skeleton" />
       ))}
       <section className="timetable-section">
-        <div className="week-heading">
-          <div>
-            <h2>{personal ? "Your week" : `${friend.nickname}’s week`}</h2>
-            <p>
-              {friend.semester ? (
-                <>
+        {(friend.semester || friend.sessions.length > 0) && (
+          <div className="week-heading">
+            <div>
+              <h2>{personal ? "Your week" : `${friend.nickname}’s week`}</h2>
+              {friend.semester && (
+                <p>
                   {friend.semester.name} · {friend.semester.start} to{" "}
                   {friend.semester.end}
-                </>
-              ) : (
-                personal ? "Set your semester dates, then add your weekly classes." : "Semester dates have not been set."
+                </p>
               )}
-            </p>
+            </div>
+            {friend.sessions.length > 0 && (
+              <span className="timezone-note">Bangkok time</span>
+            )}
           </div>
-          <span className="timezone-note">{onEdit ? "Select a class to edit or delete" : "Weekly schedule · Bangkok time"}</span>
-        </div>
+        )}
         <WeeklyTimetable
           personal={personal}
           onEdit={onEdit}
