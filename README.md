@@ -97,4 +97,4 @@ The `VM CI and deployment` workflow runs only on a dedicated `self-hosted`, `lin
 
 On `main` pushes or manual dispatch, the script fetches and fast-forwards `main`, installs dependencies, runs typecheck, lint, unit tests and the high-severity npm audit, then builds both images locally with Compose. It checks the migration ledger without applying DDL, starts the services, and waits for health. An unhealthy update restores the prior web image and manifest; this does not reverse database migrations. Backups, migration compatibility and production cutover remain separate operational approvals. Browser E2E is not part of this deployment gate.
 
-[VM CI/CD setup](docs/VM_CI_CD.md) describes the self-hosted workflow and an alternative minimal SSH-trigger approach. [Security audit snapshot](docs/SECURITY_AUDIT.md) records remaining scanner limits.
+[Manual VM deployment](docs/VM_CI_CD.md) describes how to verify and deploy from the VM without GitHub Actions. [Security audit snapshot](docs/SECURITY_AUDIT.md) records remaining scanner limits.
