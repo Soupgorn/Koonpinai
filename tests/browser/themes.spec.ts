@@ -173,7 +173,7 @@ test("account previews stay temporary and SSO never pretends to authenticate", a
   await page.goto("/pending-approval");
   await expect(page.locator(".onboard-steps .complete")).toHaveCount(0);
   await expect(
-    page.getByText("Sharing policy has not been acknowledged", { exact: true }),
+    page.getByText("Policy acknowledgement required", { exact: true }),
   ).toBeVisible();
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "Continue with KMITL SSO" })).toBeDisabled();
@@ -192,7 +192,7 @@ test("account previews stay temporary and SSO never pretends to authenticate", a
   await continueButton.click();
   await expect(page.locator(".onboard-steps .complete")).toHaveCount(2);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "A little pause",
+    "Waiting for approval",
   );
   await expect(page.getByText("No request has been submitted.")).toBeVisible();
   await page.goto("/account"); // A full navigation resets the deliberately temporary state.

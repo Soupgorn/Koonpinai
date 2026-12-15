@@ -65,12 +65,7 @@ export function MemberProfileForm({
   return (
     <form className="onboard-form" action={action}>
       {onboarding && <Progress member={member} step={0} />}
-      {onboarding && (
-        <>
-          <h2>What should we call you?</h2>
-          <p>Your nickname appears beside your timetable.</p>
-        </>
-      )}
+      {onboarding && <h2>Profile details</h2>}
       <input type="hidden" name="onboarding" value={String(onboarding)} />
       <label className="field">
         <span>Nickname</span>
@@ -102,10 +97,6 @@ export function MemberProfileForm({
           defaultValue={member.department}
         />
       </label>
-      <p className="help">
-        Saved to your Koonpinai account. Your university identity cannot be
-        changed here.
-      </p>
       {state.error && (
         <p className="form-error" role="alert">
           {state.error}
@@ -131,12 +122,7 @@ export function MemberOnboarding({ member }: { member: MemberView }) {
   return (
     <main id="main" className="onboarding">
       <aside>
-        <h1>
-          Let’s put a name
-          <br />
-          to your timetable.
-        </h1>
-        <p>A familiar nickname makes it easier for people to find you.</p>
+        <h1>Set up your profile</h1>
         <div className="onboard-preview">
           <span className="avatar avatar-large">
             {(member.nickname || member.displayName)[0]}
@@ -152,7 +138,7 @@ export function MemberOnboarding({ member }: { member: MemberView }) {
         <div className="aside-reassurance">
           <ShieldCheck size={23} />
           <p>
-            Create and maintain your own weekly timetable. Only approved members who acknowledge the current sharing policy can see shared schedules.
+            Sharing requires account approval and policy acknowledgement.
           </p>
         </div>
       </aside>
@@ -167,12 +153,9 @@ export function MemberPolicy({ member }: { member: MemberView }) {
   return (
     <main id="main" className="onboard-single">
       <Progress member={member} step={1} />
-      <h1>
-        A shared timetable.
-        <br />A little more clarity.
-      </h1>
+      <h1>Timetable sharing policy</h1>
       <p>
-        Read how timetable sharing works before continuing. Policy version{" "}
+        Version{" "}
         {POLICY_VERSION}.
       </p>
       <div className="policy-list">
@@ -242,22 +225,8 @@ export function MemberPending({ member }: { member: MemberView }) {
     <main id="main" className="approval">
       <Progress member={member} step={2} />
       <Clock3 className="approval-symbol" size={38} />
-      <h1>
-        {suspended ? (
-          "Your access is paused."
-        ) : (
-          <>
-            A little pause
-            <br />
-            before you’re in.
-          </>
-        )}
-      </h1>
-      <p>
-        {suspended
-          ? "Shared timetables are unavailable for this account. Contact your administrator to review access."
-          : "Your account is waiting for administrator approval. Shared timetables will become available after approval."}
-      </p>
+      <h1>{suspended ? "Access suspended" : "Waiting for approval"}</h1>
+      {suspended && <p>Contact your administrator to review access.</p>}
       <div className="approval-list">
         <div>
           {member.profileComplete ? <Check size={18} /> : <Info size={18} />}
@@ -271,8 +240,8 @@ export function MemberPending({ member }: { member: MemberView }) {
           {member.policyCurrent ? <Check size={18} /> : <Info size={18} />}
           <span>
             {member.policyCurrent
-              ? "Current sharing policy acknowledged"
-              : "Sharing policy needs acknowledgement"}
+              ? "Policy acknowledged"
+              : "Policy acknowledgement required"}
           </span>
         </div>
         <div>
@@ -298,10 +267,6 @@ export function LocalLogout() {
           Sign out of Koonpinai
         </Button>
       </form>
-      <p>
-        This ends your application session. Your KMITL SSO session may remain
-        active.
-      </p>
     </div>
   );
 }
@@ -316,23 +281,22 @@ export function MemberAccount({ member }: { member: MemberView }) {
       <section className="settings-section">
         <div>
           <h2>Your profile</h2>
-          <p>Signed in with KMITL. Account access: {member.status}.</p>
+          <p>Access: {member.status}</p>
         </div>
         <MemberProfileForm member={member} />
       </section>
       <section className="settings-section">
         <div>
           <h2>Appearance</h2>
-          <p>Your preference is remembered on this device.</p>
         </div>
         <AppearanceSettings />
       </section>
       <section className="settings-section">
         <div>
-          <h2>Your timetable</h2><p>You manage your own weekly classes.</p>
+          <h2>Your timetable</h2>
         </div>
         <div>
-          <p>Only you can change your classes. Approved members with current acknowledgement can view your saved timetable.</p><Link className="button button-outline" href="/my-timetable">Manage my timetable</Link>
+          <Link className="button button-outline" href="/my-timetable">Manage my timetable</Link>
         </div>
       </section>
       <section className="settings-section">
@@ -341,7 +305,7 @@ export function MemberAccount({ member }: { member: MemberView }) {
           <p>
             {member.policyCurrent
               ? "Current policy acknowledged."
-              : "Please acknowledge the current sharing policy."}
+              : "Policy acknowledgement required"}
           </p>
         </div>
         <div>

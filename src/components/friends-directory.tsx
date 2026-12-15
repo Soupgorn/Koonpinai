@@ -287,7 +287,6 @@ export function FriendsDirectory({
           <div className="directory-empty">
             <BrandMark />
             <h2>No shared timetables yet</h2>
-            <p>Friends will appear here when their timetables are available to share.</p>
           </div>
         ) : !shown.length ? (
           <div className="empty-state">
@@ -301,7 +300,6 @@ export function FriendsDirectory({
                     ? "No approved friends yet."
                     : "No confirmed free time right now."}
             </h2>
-            <p>Try another nickname in English or Thai, or show everyone.</p>
             <Button
               variant="outline"
               onClick={() => {

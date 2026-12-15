@@ -77,12 +77,8 @@ body:has(.auth-page) {
   line-height: 1.5;
   letter-spacing: 0;
 }
-.auth-description {
-  margin: 18px auto 30px;
-  color: var(--muted-foreground);
-  font-size: 14px;
-  line-height: 1.9;
-  overflow-wrap: anywhere;
+.auth-card form {
+  margin-top: 28px;
 }
 .auth-page .auth-submit {
   width: 100%;

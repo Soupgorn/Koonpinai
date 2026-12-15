@@ -55,7 +55,7 @@ export function WeeklyTimetable({
       <div className="empty-state timetable-empty">
         <BookOpen size={32} strokeWidth={1.4} />
         <h3>No timetable yet</h3>
-        <p>{personal ? friend.semester ? "Add a class to start planning your week." : "Set your semester dates, then add your weekly classes." : "Classes and availability will appear when a timetable is shared."}</p>
+        {personal && <p>{friend.semester ? "Add your first class." : "Set a semester to add classes."}</p>}
       </div>
     );
   const agenda = daySessions(friend, day);
@@ -191,7 +191,6 @@ export function WeeklyTimetable({
           <div className="agenda-empty">
             <Coffee size={26} strokeWidth={1.4} />
             <h3>No classes on {DAYS[day]}.</h3>
-            <p>A little more time for everything else.</p>
           </div>
         )}
       </div>
@@ -238,7 +237,7 @@ export function WeeklyTimetable({
                 </div>
               </dl>
               <p className="dialog-footnote">
-                All times are in Asia/Bangkok. Repeats within{" "}
+                Bangkok time · Weekly during{" "}
                 {friend.semester?.name ?? "Academic semester unavailable"}.
               </p>
             </>

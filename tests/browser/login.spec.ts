@@ -9,7 +9,7 @@ test("login has one Thai card, scoped fonts and no obsolete content at all suppo
   await expect(card).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator("header, footer, nav, .login-story, .login-demo, .sso-note, .login-privacy")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("เวลาว่างตรงกัน");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("หาเวลาว่างกับเพื่อน");
   await expect(page.getByText("Koonpinai", { exact: true })).toBeVisible();
   await expect(page.getByRole("button")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Continue with KMITL SSO" })).toBeDisabled();

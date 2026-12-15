@@ -11,7 +11,6 @@ export default function ErrorPage({
     <main id="main" className="main-container">
       <div className="empty-state page-empty">
         <h1>The timetable couldn’t load.</h1>
-        <p>Try loading this page again.</p>
         <Button onClick={reset}>
           <RefreshCw size={16} />
           Try again
