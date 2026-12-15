@@ -1,5 +1,5 @@
 // Explicit file-based operational configuration. Never loads dotenv or web secrets.
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync,readdirSync,statfsSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
 import {pbkdf2Sync,createHmac,createHash,randomBytes} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -24,6 +24,9 @@ async function main(){
  if(command==='backup'){
   if(!c.backupRoot||!c.keyFile)throw Error('BACKUP_CONFIGURATION_REQUIRED');const reason=arg('--reason')??'scheduled';if(!['scheduled','pre-migration','isolated'].includes(reason))throw Error('BACKUP_REASON_INVALID');
   if(reason!=='isolated'&&!c.replicaRoot)throw Error('BACKUP_REPLICA_CONFIGURATION_REQUIRED');
+  if(process.argv.includes('--require-network-replica')&&
+     (c.replicaRoot!=='/replica'||!new Set([0x6969,0xff534d42,0xfe534d42]).has(statfsSync(c.replicaRoot).type>>>0)))
+    throw Error('BACKUP_NETWORK_REPLICA_REQUIRED');
   const b=await backup({source:c.target,bin:c.pgBin,outputRoot:c.backupRoot,keyFile:c.keyFile,repoRoot:process.cwd(),reason:reason as 'scheduled'|'pre-migration'|'isolated'});const replica=c.replicaRoot?await replicateBackup({source:b.directory,replicaRoot:c.replicaRoot,keyFile:c.keyFile,repoRoot:process.cwd()}):undefined;console.log(JSON.stringify({status:'PASS',backup:b.directory,counts:Object.fromEntries(Object.entries(b.manifest.projection.tables).map(([k,v])=>[k,v.count])),encryptedSha256:b.manifest.cipherSha256,replica}));return;
  }
  if(command==='verify'||command==='replicate'){
@@ -38,6 +41,9 @@ async function main(){
  if(command==='restore'){
   if(!arg('--backup')||!c.keyFile||!c.workRoot||!process.argv.includes('--approve-empty-target'))throw Error('EMPTY_RESTORE_TARGET_APPROVAL_REQUIRED');console.log(JSON.stringify(await restore({target:c.target,bin:c.pgBin,backupDir:arg('--backup')!,keyFile:c.keyFile,workRoot:c.workRoot,expectedDatabase:c.expectedDatabase,approveEmptyTarget:true})));return;
  }
+ if(command==='check-migrations'&&(c.kind!=='self-hosted'||c.expectedHost!=='postgres'||
+    c.expectedPort!==5432||c.expectedDatabase!=='koonpinai'||c.expectedRole!=='koonpinai_migrator'))
+  throw Error('DEDICATED_MIGRATION_TARGET_REQUIRED');
  const {pool,client}=await connected(c.target);
  try{
   if(command==='bootstrap'){

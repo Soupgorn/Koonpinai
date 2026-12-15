@@ -65,7 +65,7 @@ async function main() {
       })),
     );
     console.log(
-      "Plan: new local PostgreSQL 17.11 cluster; TLS verify-full; 127.0.0.1:55432 only.",
+      "Plan: new local PostgreSQL 17 cluster; TLS verify-full; 127.0.0.1:55432 only.",
     );
     console.log(
       "Restore the public/drizzle application archive into two new local databases; compare data digests and ledger; rehearse 0002 transaction rollback and commit locally; stop server.",

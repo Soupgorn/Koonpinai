@@ -1,0 +1,108 @@
+name: Verify Koonpinai
+on:
+  pull_request:
+  push:
+    branches: [main]
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      RUN_DATABASE_TLS_TESTS: 'true'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: python3 -B -m unittest discover -s tests -p 'test_deploy_release.py'
+      - run: npm audit --audit-level=high --fetch-retries=2 --fetch-timeout=30000
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Standalone production build and HTTP smoke
+        run: |
+          node scripts/build-runtime-artifact.mjs "$RUNNER_TEMP/koonpinai-runtime"
+          node scripts/check-auth-production.mjs "$RUNNER_TEMP/koonpinai-runtime/artifact"
+      - name: Check commit and worktree whitespace
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git diff --check
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            git diff --check "$BASE_SHA" HEAD
+          else
+            git show --format= --check HEAD
+          fi
+
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build release and independent rollback fixture
+        run: |
+          docker build --build-arg "KOONPINAI_BUILD_ID=$GITHUB_SHA" -t koonpinai-web:ci .
+          docker build --build-arg "KOONPINAI_BUILD_ID=$GITHUB_SHA-rollback" -t koonpinai-web:rollback-fixture .
+          docker build -f operations/selfhost/Dockerfile.tools --target tools -t koonpinai-tools:ci .
+      - name: Native PostgreSQL integration
+        run: node scripts/rehearse-selfhost-docker.mjs
+      - name: Rehearse candidate and distinct rollback with synthetic data
+        run: |
+          npm run test:staging:compose -- --ci-release="$GITHUB_SHA"
+      - name: Scan the candidate web, tools and PostgreSQL images
+        env:
+          SCANNER: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        run: |
+          scan_dir=$(mktemp -d "$RUNNER_TEMP/koonpinai-scan.XXXXXXXX")
+          postgres=$(awk '$1 == "image:" && $2 ~ /^postgres:/ {print $2}' operations/selfhost/compose.yaml)
+          [[ "$postgres" =~ ^postgres:[^@]+@sha256:[0-9a-f]{64}$ ]]
+          postgres="postgres@${postgres##*@}"
+          docker pull "$postgres"
+          scan_failed=0
+          for image in koonpinai-web:ci koonpinai-tools:ci "$postgres"; do
+            image_id=$(docker image inspect --format '{{.Id}}' "$image")
+            docker save "$image_id" -o "$scan_dir/image.tar"
+            echo "::group::Scan $image ($image_id)"
+            if ! docker run --rm -v "$scan_dir:/scan" "$SCANNER" image --input /scan/image.tar \
+              --cache-dir /scan/cache --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1; then
+              scan_failed=1
+              echo "::error::Vulnerability scan failed for $image ($image_id)"
+            fi
+            echo "::endgroup::"
+          done
+          exit "$scan_failed"
+      - name: Package the scanned image IDs and verified build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p "$RUNNER_TEMP/koonpinai-release"
+          python3 -B scripts/release-bundle.py "$GITHUB_SHA" "$RUNNER_TEMP/koonpinai-release"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: koonpinai-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/koonpinai-release/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

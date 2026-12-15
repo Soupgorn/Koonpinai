@@ -1,31 +1,72 @@
-name: VM CI and deployment
+name: Promote verified Koonpinai release
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Full verified commit SHA (must equal the dispatch revision)
+        required: true
+        type: string
+      verification_run:
+        description: Successful Verify Koonpinai run ID for this exact main commit
+        required: true
+        type: string
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: koonpinai-vm-deploy
+  group: koonpinai-production
   cancel-in-progress: false
 jobs:
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, linux, koonpinai-vm]
-    environment: production
-    timeout-minutes: 120
+  verification:
+    if: github.ref == 'refs/heads/main' && github.ref_protected && vars.KOONPINAI_ENABLE_VM_DEPLOY == 'true' && vars.KOONPINAI_RUNNER_GROUP != ''
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact: ${{ steps.verify.outputs.artifact }}
     steps:
-      - name: Run VM-local CI and deployment
+      - name: Verify source, workflow identity, successful run and artifact
+        id: verify
         env:
-          VM_DEPLOY_PATH: ${{ vars.VM_DEPLOY_PATH }}
-          VM_DEPLOY_ENV_FILE: ${{ vars.VM_DEPLOY_ENV_FILE }}
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_COMMIT: ${{ inputs.commit }}
+          VERIFY_RUN: ${{ inputs.verification_run }}
         run: |
-          set -euo pipefail
-          : "${VM_DEPLOY_PATH:?Set the VM_DEPLOY_PATH environment variable}"
-          : "${VM_DEPLOY_ENV_FILE:?Set the VM_DEPLOY_ENV_FILE environment variable}"
-          [[ "$VM_DEPLOY_PATH" = /* && "$VM_DEPLOY_ENV_FILE" = /* ]]
-          cd -- "$VM_DEPLOY_PATH"
-          set -a
-          source "$VM_DEPLOY_ENV_FILE"
-          set +a
-          exec ./scripts/deploy-vm.sh
+          [[ "$APPROVED_COMMIT" =~ ^[0-9a-f]{40}$ && "$APPROVED_COMMIT" == "$GITHUB_SHA" ]]
+          [[ "$VERIFY_RUN" =~ ^[1-9][0-9]*$ ]]
+          workflow=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml" --jq .id)
+          attempt=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFY_RUN" | jq -er \
+            --arg sha "$APPROVED_COMMIT" --arg repo "$GITHUB_REPOSITORY" --argjson workflow "$workflow" \
+            'select(.workflow_id == $workflow and .event == "push" and .head_branch == "main"
+              and .head_sha == $sha and .head_repository.full_name == $repo
+              and .status == "completed" and .conclusion == "success") | .run_attempt')
+          [[ "$attempt" =~ ^[1-9][0-9]*$ ]]
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFY_RUN/artifacts" | jq -er \
+            --arg name "koonpinai-$APPROVED_COMMIT-$attempt" \
+            '[.artifacts[] | select(.name == $name and .expired == false and (.digest // "" | test("^sha256:[0-9a-f]{64}$")))]
+              | select(length == 1) | .[0].id')
+          [[ "$artifact" =~ ^[1-9][0-9]*$ ]]
+          printf 'artifact=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: verification
+    if: github.ref == 'refs/heads/main' && github.ref_protected && vars.KOONPINAI_ENABLE_VM_DEPLOY == 'true' && vars.KOONPINAI_RUNNER_GROUP != ''
+    environment: production
+    runs-on:
+      group: ${{ vars.KOONPINAI_RUNNER_GROUP }}
+      labels: [self-hosted, linux, x64, koonpinai-vm]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - name: Verify and promote the approved GitHub artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_COMMIT: ${{ inputs.commit }}
+          CONFIG: ${{ vars.VM_DEPLOY_ENV_FILE }}
+          VERIFY_RUN: ${{ inputs.verification_run }}
+          EXPECTED_ARTIFACT: ${{ needs.verification.outputs.artifact }}
+        run: ./scripts/deploy-vm.sh "$APPROVED_COMMIT" "$VERIFY_RUN" "$CONFIG"
