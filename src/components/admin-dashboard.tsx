@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import type { Friend } from "@/lib/types";
 import { Avatar } from "./shared";
-import { AdminNav } from "./verification-admin";
+import { AdminNav } from "./semester-admin";
+import { AddClassesFirst } from "./add-classes-first";
 
 
 import { Button } from "./ui/button";
@@ -21,9 +22,12 @@ export function DemoNotice() {
 }
 export function AdminDashboard({
   initialFriends,
+  locked = false,
   sample = false,
 }: {
   initialFriends: Friend[];
+  /** Admins follow the same rule as students: add a class before seeing anyone else. */
+  locked?: boolean;
   sample?: boolean;
 }) {
   return (
@@ -56,7 +60,7 @@ export function AdminDashboard({
             <h2>Approved members</h2>
           </div>
         </div>
-        <div className="access-list">
+        {locked ? <AddClassesFirst /> : <div className="access-list">
           {initialFriends.map((friend) => (
             <Link
               key={friend.id}
@@ -78,7 +82,7 @@ export function AdminDashboard({
               <h3>No approved members yet.</h3>
             </div>
           )}
-        </div>
+        </div>}
       </section>
     </main>
   );

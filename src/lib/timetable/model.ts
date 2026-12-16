@@ -31,11 +31,14 @@ export interface TimetableSnapshot {
   semester: Semester;
   sessions: ClassSession[];
   revision: number;
-  updatedAt: string;
+  /** Null until the student saves their first change. */
+  updatedAt: string | null;
+  /** True once an administrator has opened the semester; students cannot change its dates. */
+  semesterFixed: boolean;
 }
 export type TimetableResult = { error: string; snapshot?: TimetableSnapshot };
 export class TimetableError extends Error {
-  constructor(readonly code: "access" | "conflict" | "overlap" | "duplicate" | "missing" | "limit" | "unverified" | "termlocked") { super(code); }
+  constructor(readonly code: "access" | "conflict" | "overlap" | "duplicate" | "missing" | "limit" | "semester" | "termlocked") { super(code); }
 }
 export function conflicts(a: { day: number; start: string; end: string }, b: { day: number; start: string; end: string }) {
   return a.day === b.day && a.start < b.end && b.start < a.end;
@@ -56,7 +59,7 @@ export function timetableMessage(error: unknown) {
     duplicate: "This exact class is already in your timetable.",
     missing: "The class or semester was not found. Reload your timetable.",
     limit: "A timetable can contain up to 200 classes.",
-    unverified: "Upload this semester's timetable PDF and wait for approval before editing classes.",
+    semester: "Set your semester before adding classes.",
     termlocked: "Semester dates are set by an administrator.",
   }[error.code];
   return "Your timetable could not be saved. Check your connection and try again. If storage is not enabled yet, contact the administrator.";

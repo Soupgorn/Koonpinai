@@ -15,7 +15,11 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import type { SubmittedClasses } from "../lib/verification/model";
+/** Classes saved in the timetable upload flow, kept for the rollback image only. */
+export type SubmittedClasses = {
+  entries: { name: string; code: string; section: string; room: string; day: number; start: string; end: string; edited: boolean }[];
+  removed: number;
+};
 export const approvalStatus = pgEnum("approval_status", [
   "pending",
   "approved",
@@ -94,6 +98,14 @@ export const timetableEntries = pgTable("timetable_entries", {
   check("entry_optional_lengths", sql`length(${t.courseCode}) <= 64 AND length(${t.section}) <= 24 AND length(${t.room}) <= 160`),
   check("entry_weekday", sql`${t.day} BETWEEN 0 AND 6`),
   check("entry_times", sql`${t.start} < ${t.end} AND ${t.end} < time '24:00' AND extract(second from ${t.start}) = 0 AND extract(second from ${t.end}) = 0`),
+]).enableRLS();
+/** Derived by a trigger on timetable_entries: how many classes each student has. Only its
+ * owner's row is readable by the runtime; policies use timetable_has_classes() instead. */
+export const timetableOwners = pgTable("timetable_owners", {
+  memberId: uuid("member_id").primaryKey().references(() => members.id, { onDelete: "cascade" }),
+  classes: integer("classes").notNull().default(0),
+}, t => [
+  check("owner_classes", sql`${t.classes} >= 0`),
 ]).enableRLS();
 /** Semesters opened by an administrator. The most recently opened is current. */
 export const terms = pgTable("terms", {

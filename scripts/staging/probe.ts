@@ -56,7 +56,7 @@ export async function exerciseSyntheticAccounts(c:PoolClient,pool:Pool,f:Staging
  own=await timetable.deleteEntry(a,{id:own.sessions.find(e=>e.name===overlap.name)!.id,revision:own.revision});
  const peer=await timetable.saveTerm(b,term);await assert.rejects(timetable.saveEntry(b,{...editable(own.sessions[0]),revision:peer.revision}));await assert.rejects(timetable.deleteEntry(b,{id:own.sessions[0].id,revision:peer.revision}));
  const privateTerm=await timetable.saveTerm(pending,term);await timetable.saveEntry(pending,{name:'Private pending class',code:'',section:'',room:'',day:1,start:'13:00',end:'16:00',revision:privateTerm.revision});
- const shared=await timetable.listShared(b);assert.ok(shared.some(p=>p.id===a));assert.ok(!shared.some(p=>p.id===pending));assert.deepEqual((await timetable.getOwn(a))?.sessions.map(e=>[e.start,e.end]),[['08:45','10:15'],['10:30','12:00']]);
+ assert.equal((await timetable.listShared(b)).locked,true);await timetable.saveEntry(b,{name:'Synthetic own class',code:'',section:'',room:'',day:2,start:'09:00',end:'10:00',revision:peer.revision});const sharedView=await timetable.listShared(b);const shared=sharedView.locked?[]:sharedView.friends;assert.ok(shared.some(p=>p.id===a));assert.ok(!shared.some(p=>p.id===pending));assert.deepEqual((await timetable.getOwn(a))?.sessions.map(e=>[e.start,e.end]),[['08:45','10:15'],['10:30','12:00']]);
  await members.revokeSession(f.sessions[2]);assert.equal(await members.activeSession(f.sessions[2]),null);
  checks.push('Persistent timetable Add/Edit/Delete, exact Friday times, overlap consent, pending privacy and administrator cross-owner denial');
  await verifyAccess(c);return {status:'PASS',checks,realOidc:false,syntheticSessions:true,productionConnected:false};

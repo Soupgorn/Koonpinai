@@ -17,21 +17,20 @@ function missingStorage(error: unknown): boolean {
   return false;
 }
 
-// Authenticated database reads stay on this server boundary.
-export const getFriends = cache(async (): Promise<Friend[]> => {
-  if (isUiPreviewEnabled()) return friends;
+export type FriendsAccess = { locked: true } | { locked: false; friends: Friend[] };
+// Authenticated database reads stay on this server boundary. Viewers without a
+// class this semester get `locked` instead of a list that would look empty.
+export const getFriendsAccess = cache(async (): Promise<FriendsAccess> => {
+  if (isUiPreviewEnabled()) return { locked: false, friends };
   const viewer = await requireSharedMember();
   try {
     return await getTimetableRepository().listShared(viewer.id);
   } catch (error) {
-    if (missingStorage(error)) return (await getMemberRepository().list())
-      .filter(m => memberGate(m) === "allowed").map(m => projectStudent(m, null, false));
+    if (missingStorage(error)) return { locked: false, friends: (await getMemberRepository().list())
+      .filter(m => memberGate(m) === "allowed").map(m => projectStudent(m, null, false)) };
     throw new Error("The friends directory is temporarily unavailable.");
   }
 });
-export async function getFriend(id: string): Promise<Friend | undefined> {
-  return (await getFriends()).find((friend) => friend.id === id);
-}
 export async function getMyTimetable(): Promise<Friend> {
   if (isUiPreviewEnabled())
     return {

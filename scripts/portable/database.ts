@@ -10,7 +10,7 @@ import {osEnvironment} from '../../runtime/secrets.mjs';
 import {assertSeparatedKey,encryptFile,decryptFile,fileHash,readKey,keyId,signManifest,verifyManifest,hash,outside} from './crypto';
 import {secureDirectory} from './permissions';
 
-export const applicationTables=['public.members','public.application_sessions','public.student_timetables','public.timetable_entries','public.terms','public.timetable_submissions','drizzle.__drizzle_migrations'] as const;
+export const applicationTables=['public.members','public.application_sessions','public.student_timetables','public.timetable_entries','public.timetable_owners','public.terms','public.timetable_submissions','drizzle.__drizzle_migrations'] as const;
 export type Projection={tables:Record<string,{count:number;sha256:string}>;ledger:{hash:string;created_at:string|number}[];schemaHash:string;serverMajor:number};
 export type DatabaseTarget={url:string;caFile:string};
 export function poolConfig(t:DatabaseTarget):PoolConfig{return {...databaseConfig('migration',{NODE_ENV:'production',MIGRATION_DATABASE_URL:t.url,MIGRATION_DATABASE_CA_FILE:t.caFile}),max:1};}

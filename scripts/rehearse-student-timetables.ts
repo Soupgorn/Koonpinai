@@ -57,6 +57,8 @@ export async function rehearseStudentTimetables(owner: Pool, runtime: Pool, root
   try {
     for (let i = 0; i < ids.length; i++) await owner.query("INSERT INTO public.members(id,oidc_issuer,oidc_subject,display_name,nickname,department,profile_completed_at,policy_version,policy_accepted_at,status,role) VALUES($1,'https://sso.kmitl.ac.th/realms/kmitl',$2,'Synthetic student','Fixture','Synthetic',now(),$3,now(),$4,$5)", [ids[i], subjects[i], i === 4 ? "2026-10-21-api-v2" : POLICY_VERSION, i === 3 ? "pending" : i === 5 ? "suspended" : "approved", i === 2 ? "admin" : "member"]);
     const repo = createTimetableRepository(drizzle(runtime));
+    // Viewers without a class this semester get `locked` rather than a list.
+    const friendsOf = async (id: string) => { const shared = await repo.listShared(id); return shared.locked ? [] : shared.friends; };
     const term = { name: "Semester 1 / 2569", start: "2026-08-01", end: "2026-12-31", revision: 0 };
     let a = await repo.saveTerm(ids[0], term);
     const b = await repo.saveTerm(ids[1], term);
@@ -75,7 +77,7 @@ export async function rehearseStudentTimetables(owner: Pool, runtime: Pool, root
     await assert.rejects(repo.saveEntry(ids[0], { ...entry, name: "Conflict", start: "09:30", end: "11:00", revision: a.revision }), e => e instanceof Error && e.message === "overlap");
     a = await repo.saveEntry(ids[0], { ...entry, name: "Conflict", start: "09:30", end: "11:00", revision: a.revision, allowOverlap: true });
     assert.ok(placeOverlaps(a.sessions).some(p => p.lanes === 2));
-    const aFriend = (await repo.listShared(ids[0])).find(f => f.id === ids[0])!;
+    const aFriend = (await friendsOf(ids[0])).find(f => f.id === ids[0])!;
     assert.equal(getAvailability(aFriend, new Date("2026-10-23T09:45:00+07:00")).current.length, 2);
     assert.equal(getAvailability(aFriend, new Date("2026-10-23T12:00:00+07:00")).kind, "free");
     checks.push("Duplicates/stale revision rejected; overlap requires explicit consent and renders separate lanes; Bangkok boundaries correct");
@@ -104,11 +106,11 @@ export async function rehearseStudentTimetables(owner: Pool, runtime: Pool, root
     } finally { await rollbackTest.query("ROLLBACK"); rollbackTest.release(); }
     checks.push("Exact rollback refuses populated tables and leaves ledger/classes unchanged");
     await repo.saveEntry(ids[3], { ...entry, revision: 1 });
-    assert.ok(!(await repo.listShared(ids[0])).some(f => ids.slice(3).includes(f.id)));
+    assert.ok(!(await friendsOf(ids[0])).some(f => ids.slice(3).includes(f.id)));
     await assert.rejects(repo.listShared(ids[3]));
     for (const id of ids.slice(4)) { await assert.rejects(repo.getOwn(id)); await assert.rejects(repo.saveTerm(id, term)); }
     await owner.query("update public.members set status='pending' where id=$1", [ids[0]]);
-    assert.ok(!(await repo.listShared(ids[1])).some(f => f.id === ids[0]));
+    assert.ok(!(await friendsOf(ids[1])).some(f => f.id === ids[0]));
     await owner.query("update public.members set status='approved' where id=$1", [ids[0]]);
     checks.push("Pending students can prepare privately; pending/suspended/old-policy schedules excluded; approval loss immediately hides data");
     const versions = a.revision;

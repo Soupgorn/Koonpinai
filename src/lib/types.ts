@@ -25,7 +25,7 @@ export interface Friend {
   semester: Semester | null;
   sessions: ClassSession[];
   published: boolean;
-  timetable?: { revision: number; updatedAt: string | null; storageReady: boolean };
+  timetable?: { revision: number; updatedAt: string | null; storageReady: boolean; semesterFixed?: boolean };
 }
 export type AvailabilityKind =
   "in-class" | "free" | "upcoming" | "no-schedule" | "out-of-term";
