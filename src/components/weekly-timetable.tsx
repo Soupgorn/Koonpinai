@@ -20,12 +20,10 @@ import {
 } from "./ui/dialog";
 export function WeeklyTimetable({
   friend,
-  compact = false,
   personal = false,
   onEdit,
 }: {
   friend: Friend;
-  compact?: boolean;
   personal?: boolean;
   onEdit?: (session: ClassSession) => void;
 }) {
@@ -45,7 +43,7 @@ export function WeeklyTimetable({
     1080,
     ...friend.sessions.map((s) => Math.ceil(minutes(s.end) / 60) * 60),
   );
-  const height = ((end - start) / 60) * (compact ? 49 : 58);
+  const height = ((end - start) / 60) * 76;
   const timeLabel = (n: number) =>
     `${Math.floor(n / 60)
       .toString()

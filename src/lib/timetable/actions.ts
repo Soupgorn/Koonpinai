@@ -22,6 +22,14 @@ export async function saveTimetableEntry(input: unknown): Promise<TimetableResul
     return { error: "", snapshot };
   } catch (e) { return { error: timetableMessage(e) }; }
 }
+export async function importTimetableEntries(input: unknown): Promise<TimetableResult> {
+  const actor = await requireMember();
+  try {
+    const snapshot = await getTimetableRepository().importEntries(actor.id, input);
+    revalidatePath("/", "layout");
+    return { error: "", snapshot };
+  } catch (e) { return { error: timetableMessage(e) }; }
+}
 export async function deleteTimetableEntry(input: unknown): Promise<TimetableResult> {
   const actor = await requireMember();
   try {

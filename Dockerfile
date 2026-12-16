@@ -8,7 +8,7 @@ WORKDIR /app
 COPY src ./src
 COPY public ./public
 COPY runtime ./runtime
-COPY scripts/package-runtime.mjs ./scripts/package-runtime.mjs
+COPY scripts/package-runtime.mjs scripts/copy-ocr-assets.mjs ./scripts/
 COPY next.config.ts tsconfig.json postcss.config.mjs ./
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG KOONPINAI_BUILD_ID

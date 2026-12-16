@@ -1,3 +1,4 @@
+import './copy-ocr-assets.mjs';
 import { spawn } from "node:child_process";
 const env = {
   ...process.env,

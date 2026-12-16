@@ -12,6 +12,7 @@ export default defineConfig([
     ".impeccable/**",
     ".private/**",
     "public/vendor/**",
+    "public/ocr/**",
     "tmp/**",
     "output/**",
     "test-results/**",

@@ -9,15 +9,21 @@ export const termInput = z.object({
   start: date, end: date,
   revision: z.number().int().min(0),
 }).strict().refine(v => v.start <= v.end, { path: ["end"], message: "End date must be on or after start date." });
-export const entryInput = z.object({
+const entryFields = z.object({
   id: z.uuid().optional(),
   name: z.string().trim().min(1, "Enter a course name.").max(240),
   code: optional(64), section: optional(24), room: optional(160),
   day: z.number().int().min(0).max(6), start: clock, end: clock,
   revision: z.number().int().min(0),
   allowOverlap: z.boolean().default(false),
-}).strict().refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time. Split overnight classes into separate days." });
+}).strict();
+export const entryInput = entryFields.refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time. Split overnight classes into separate days." });
 export const deleteInput = z.object({ id: z.uuid(), revision: z.number().int().min(0) }).strict();
+export const importInput = z.object({
+  entries: z.array(entryFields.omit({ id: true, revision: true, allowOverlap: true }).refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time." })).min(1, "Choose at least one class.").max(60),
+  revision: z.number().int().min(0),
+  allowOverlap: z.boolean().default(false),
+}).strict();
 export type EntryInput = z.infer<typeof entryInput>;
 export interface TimetableSnapshot {
   semester: Semester;
@@ -31,6 +37,10 @@ export class TimetableError extends Error {
 }
 export function conflicts(a: { day: number; start: string; end: string }, b: { day: number; start: string; end: string }) {
   return a.day === b.day && a.start < b.end && b.start < a.end;
+}
+type Meeting = { name: string; code: string; section: string; room: string; day: number; start: string; end: string };
+export function sameClass(a: Meeting, b: Meeting) {
+  return (["name", "code", "section", "room", "day", "start", "end"] as const).every(k => a[k] === b[k]);
 }
 export function courseColor(code: string, name: string) {
   return Array.from(code || name).reduce((n, c) => (n * 31 + c.codePointAt(0)!) >>> 0, 0) % 6;

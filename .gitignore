@@ -49,3 +49,4 @@ coverage/
 *.pem
 *.p12
 *.pfx
+public/ocr/

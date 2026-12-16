@@ -2,7 +2,7 @@
 
 Students maintain their own weekly timetables and see approved friends’ availability in **Asia/Bangkok**. Availability comes from class schedules, never GPS or attendance.
 
-Next.js 16 App Router, TypeScript, Tailwind/shadcn, Auth.js + KMITL Keycloak, PostgreSQL, Drizzle and Zod. The active hosted database remains Supabase; a separate self-hosted PostgreSQL17 environment is prepared locally. **Database-first:** no external timetable provider, PDF/OCR or Supabase Auth.
+Next.js 16 App Router, TypeScript, Tailwind/shadcn, Auth.js + KMITL Keycloak, PostgreSQL, Drizzle and Zod. The active hosted database remains Supabase; a separate self-hosted PostgreSQL17 environment is prepared locally. **Database-first:** no external timetable provider, server-side PDF/OCR or Supabase Auth.
 
 Latest [release-readiness evidence](docs/RELEASE_READINESS.md): private synthetic CloudStack functional tests passed. October 23 management checks passed on five fresh key-only SSH connections over 147 seconds; the tested application stack remains intentionally stopped after cleanup. An earlier failed probe is retained in the evidence. Production migration and cutover remain NO-GO. The sealed candidate/rollback images passed the actual Linux Compose rehearsal. Offsite recovery is deferred by the owner for disposable staging data only. See the [manual CloudStack firewall checklist and console diagnostics](operations/release/firewall-review.PLAN.md); no firewall settings were changed.
 
@@ -41,7 +41,7 @@ Open [localhost:3000](http://localhost:3000). See [docs/AUTH.md](docs/AUTH.md) f
 | /pending-approval | Actual pending/suspended status |
 | / | Eligible members, search, availability filters and view switching |
 | /friends/[id] | Read-only eligible member profile and responsive timetable |
-| /my-timetable | Own persistent semester and class editor |
+| /my-timetable | Own persistent semester and class editor, with import from the KMITL timetable PDF (read in the browser, never uploaded) |
 | /account | Profile, appearance, sharing and local logout |
 | /admin, /admin/access | Administrator approval management and read-only timetable links |
 

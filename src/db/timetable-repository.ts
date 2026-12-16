@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { members, studentTimetables, timetableEntries } from "./schema";
 import { POLICY_VERSION, type Member } from "../lib/auth/domain";
-import { conflicts, courseColor, deleteInput, entryInput, termInput, TimetableError, type TimetableSnapshot } from "../lib/timetable/model";
+import { conflicts, courseColor, deleteInput, entryInput, importInput, sameClass, termInput, TimetableError, type TimetableSnapshot } from "../lib/timetable/model";
 import type { Day, Friend } from "../lib/types";
 
 type Tx = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
@@ -75,6 +75,26 @@ export function createTimetableRepository(db: NodePgDatabase) {
         const values = { courseName: data.name, courseCode: data.code, section: data.section, room: data.room, day: data.day, start: data.start, end: data.end };
         if (data.id) await tx.update(timetableEntries).set(values).where(and(eq(timetableEntries.id, data.id), eq(timetableEntries.memberId, actorId)));
         else await tx.insert(timetableEntries).values({ memberId: actorId, ...values });
+        return changed(tx, actorId);
+      });
+    },
+    /** All or nothing. Classes already saved are skipped, so re-importing is safe. */
+    async importEntries(actorId: string, input: unknown) {
+      const data = importInput.parse(input);
+      return asActor(actorId, async tx => {
+        await lock(tx, actorId, data.revision);
+        const saved = (await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)))
+          .map(e => ({ name: e.courseName, code: e.courseCode, section: e.section, room: e.room, day: e.day, start: e.start.slice(0, 5), end: e.end.slice(0, 5) }));
+        const fresh: typeof data.entries = [];
+        for (const entry of data.entries) {
+          const all = [...saved, ...fresh];
+          if (all.some(e => sameClass(e, entry))) continue;
+          if (!data.allowOverlap && all.some(e => conflicts(entry, e))) throw new TimetableError("overlap");
+          fresh.push(entry);
+        }
+        if (saved.length + fresh.length > 200) throw new TimetableError("limit");
+        if (!fresh.length) throw new TimetableError("duplicate");
+        await tx.insert(timetableEntries).values(fresh.map(e => ({ memberId: actorId, courseName: e.name, courseCode: e.code, section: e.section, room: e.room, day: e.day, start: e.start, end: e.end })));
         return changed(tx, actorId);
       });
     },

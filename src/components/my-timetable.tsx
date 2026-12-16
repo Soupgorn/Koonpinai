@@ -5,8 +5,9 @@ import { usePersonalPreview } from "./personal-preview-provider";
 import { FriendProfile } from "./friend-profile";
 import type { ClassSession, Day, Friend } from "@/lib/types";
 import { DAYS, WEEK_DAYS } from "@/lib/schedule";
-import { conflicts, courseColor, entryInput, termInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
-import { deleteTimetableEntry, saveTimetableEntry, saveTimetableTerm } from "@/lib/timetable/actions";
+import { conflicts, courseColor, entryInput, importInput, sameClass, termInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
+import { deleteTimetableEntry, importTimetableEntries, saveTimetableEntry, saveTimetableTerm } from "@/lib/timetable/actions";
+import { TimetableImport, type ReviewedClass } from "./timetable-import";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
@@ -58,6 +59,21 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
     if (sample) apply(preview(current.sessions, term), "Semester saved.");
     else run(() => saveTimetableTerm(parsed.data), "Semester saved.");
   }
+  async function importClasses(entries: ReviewedClass[], allowOverlap: boolean): Promise<string> {
+    const parsed = importInput.safeParse({ entries, revision, allowOverlap });
+    if (!parsed.success) return timetableMessage(parsed.error);
+    if (sample) {
+      const fresh = parsed.data.entries.filter(e => !current.sessions.some(s => sameClass(s, { ...e, day: e.day as Day })));
+      apply(preview([...current.sessions, ...fresh.map(e => ({ ...e, id: crypto.randomUUID(), day: e.day as Day, color: courseColor(e.code, e.name) }))]), "Classes imported.");
+      return "";
+    }
+    try {
+      const result = await importTimetableEntries(parsed.data);
+      if (result.error) return result.error;
+      apply(result, "Classes imported.");
+      return "";
+    } catch { return "The request did not complete. Check your connection and try again."; }
+  }
   const view = { ...current, ...(sample ? { ...profile, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
   return <main id="main" className="main-container timetable-manager">
     {!ready && <div className="form-error" role="status"><strong>Saving classes is unavailable.</strong></div>}
@@ -65,6 +81,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
     <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
       <Button variant="outline" disabled={!ready} onClick={() => { setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>
       <Button disabled={!ready || !current.semester} onClick={() => editing()}><Plus size={16} />Add class</Button>
+      <TimetableImport disabled={!ready || !current.semester} existing={current.sessions} onSave={importClasses} />
     </div>} />
     {current.timetable?.updatedAt && <p className="help timetable-updated">{sample ? "Preview changed" : "Last saved"} <time dateTime={current.timetable.updatedAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(current.timetable.updatedAt))}</time> · Bangkok time</p>}
     <Dialog open={mode !== null} onOpenChange={open => { if (!open && !pending) setMode(null); }}>

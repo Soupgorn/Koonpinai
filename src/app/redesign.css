@@ -51,18 +51,18 @@
   --avatar-2-fg: #285b9b;
   --avatar-3-bg: #dbe8fa;
   --avatar-3-fg: #285b9b;
-  --course-0-bg: #ebf0ed;
-  --course-0-text: #3d5b48;
-  --course-1-bg: #faf1dd;
-  --course-1-text: #70501d;
-  --course-2-bg: #ebedf9;
-  --course-2-text: #4e5186;
-  --course-3-bg: #f3ebf0;
-  --course-3-text: #775269;
-  --course-4-bg: #e8eff5;
-  --course-4-text: #3f6277;
-  --course-5-bg: #f4ece6;
-  --course-5-text: #7c5740;
+  --course-0-bg: #cfe4d6;
+  --course-0-text: #23452f;
+  --course-1-bg: #f8e2ac;
+  --course-1-text: #5c3f0c;
+  --course-2-bg: #d6d9f5;
+  --course-2-text: #2f3270;
+  --course-3-bg: #ecd3e2;
+  --course-3-text: #5e2f4c;
+  --course-4-bg: #cbe0f0;
+  --course-4-text: #1f4760;
+  --course-5-bg: #efd6c4;
+  --course-5-text: #61391f;
 }
 .dark {
   --app-canvas: var(--background);
@@ -1221,8 +1221,26 @@ textarea {
   margin-top: 6px;
   color: var(--muted-foreground);
 }
+.timetable-event.short-event {
+  padding-block: 6px;
+  gap: 2px;
+}
 .timetable-event.short-event small {
   display: none;
+}
+/* Titles give way first, so time and room are never cut by the block edge. */
+.timetable-event > * { flex-shrink: 0; }
+.timetable-event.short-event strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* Light theme: outline each class so blocks stand out from the white grid. */
+:root:not(.dark) .timetable-event,
+:root:not(.dark) .agenda-event {
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-left-width: 4px;
 }
 @media (max-width: 760px) {
   .class-row {
@@ -1784,3 +1802,8 @@ summary {
 
 .timetable-help { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0; color: var(--muted-foreground); }
 .timetable-sharing { margin: 16px 0; color: var(--muted-foreground); max-width: 75ch; }
+
+/* PDF import review */
+.timetable-import { max-height: 90dvh; overflow-y: auto; }
+.import-row { border: 0; border-top: 1px solid var(--border); padding: 14px 0 0; display: grid; gap: 12px; }
+.import-keep { display: flex; gap: 8px; align-items: center; font-weight: 600; }
