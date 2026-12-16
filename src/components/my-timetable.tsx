@@ -1,12 +1,12 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Plus, Pencil, Trash2, CalendarDays, AlertTriangle } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertTriangle } from "lucide-react";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { FriendProfile } from "./friend-profile";
 import type { ClassSession, Day, Friend } from "@/lib/types";
 import { DAYS, WEEK_DAYS } from "@/lib/schedule";
-import { conflicts, courseColor, entryInput, termInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
-import { deleteTimetableEntry, saveTimetableEntry, saveTimetableTerm } from "@/lib/timetable/actions";
+import { conflicts, courseColor, entryInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
+import { deleteTimetableEntry, saveTimetableEntry } from "@/lib/timetable/actions";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
@@ -15,9 +15,8 @@ const blank = (): Draft => ({ id: "", name: "", code: "", section: "", room: "",
 export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolean }) {
   const { profile } = usePersonalPreview();
   const [current, setCurrent] = useState(friend);
-  const [mode, setMode] = useState<"class" | "term" | null>(null);
+  const [mode, setMode] = useState<"class" | null>(null);
   const [draft, setDraft] = useState<Draft>(blank);
-  const [term, setTerm] = useState(current.semester ?? { name: "", start: "", end: "" });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -40,7 +39,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
   }
   function saveClass(e: React.FormEvent) {
     e.preventDefault();
-    const input = { ...draft, id: draft.id || undefined, revision };
+    const input = { ...draft, id: draft.id || undefined, revision, term: current.semester?.key };
     const parsed = entryInput.safeParse(input);
     if (!parsed.success) { setError(timetableMessage(parsed.error)); return; }
     if (overlaps.length && !draft.allowOverlap) { setError("Review the overlapping classes and allow the overlap to continue."); return; }
@@ -51,34 +50,19 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
       apply(preview([...current.sessions.filter(s => s.id !== draft.id), entry]), draft.id ? "Class updated." : "Class added.");
     } else run(() => saveTimetableEntry(input), draft.id ? "Class updated." : "Class added.");
   }
-  function saveSemester(e: React.FormEvent) {
-    e.preventDefault();
-    const parsed = termInput.safeParse({ ...term, revision });
-    if (!parsed.success) { setError(timetableMessage(parsed.error)); return; }
-    if (sample) apply(preview(current.sessions, term), "Semester saved.");
-    else run(() => saveTimetableTerm(parsed.data), "Semester saved.");
-  }
   const view = { ...current, ...(sample ? { ...profile, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
   return <main id="main" className="main-container timetable-manager">
     {!ready && <div className="form-error" role="status"><strong>Saving classes is unavailable.</strong></div>}
     {notice && <p className="form-notice" role="status">{notice}</p>}
     <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
-      <Button variant="outline" disabled={!ready} onClick={() => { setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>
       <Button disabled={!ready || !current.semester} onClick={() => editing()}><Plus size={16} />Add class</Button>
     </div>} />
     {current.timetable?.updatedAt && <p className="help timetable-updated">{sample ? "Preview changed" : "Last saved"} <time dateTime={current.timetable.updatedAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(current.timetable.updatedAt))}</time> · Bangkok time</p>}
     <Dialog open={mode !== null} onOpenChange={open => { if (!open && !pending) setMode(null); }}>
       <DialogContent className="timetable-editor" onEscapeKeyDown={e => { if (pending) e.preventDefault(); }} onPointerDownOutside={e => { if (pending) e.preventDefault(); }}>
-        <DialogTitle className="dialog-title">{mode === "term" ? "Your semester" : deleting ? "Delete this class?" : draft.id ? "Edit class" : "Add a class"}</DialogTitle>
-        <DialogDescription className="dialog-description">{mode === "term" ? "Changing semester dates keeps existing classes." : deleting ? "This removes only this entry from your timetable. This cannot be undone." : "Weekly class · Bangkok time"}</DialogDescription>
-        {mode === "term" ? <form onSubmit={saveSemester} className="timetable-editor-form">
-          <fieldset disabled={pending}>
-            <label className="field"><span>Semester name</span><input required maxLength={100} value={term.name} onChange={e => setTerm({ ...term, name: e.target.value })} placeholder="Semester 1 / 2569" /></label>
-            <div className="timetable-form-pair"><label className="field"><span>Start date</span><input type="date" required value={term.start} onChange={e => setTerm({ ...term, start: e.target.value })} /></label><label className="field"><span>End date</span><input type="date" required min={term.start} value={term.end} onChange={e => setTerm({ ...term, end: e.target.value })} /></label></div>
-          </fieldset>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="editor-actions"><Button variant="outline" type="button" disabled={pending} onClick={() => setMode(null)}>Cancel</Button><Button disabled={pending}>{pending ? "Saving…" : "Save semester"}</Button></div>
-        </form> : deleting ? <div className="timetable-editor-form"><strong>{draft.name}</strong><p>{DAYS[draft.day]} {draft.start}–{draft.end}</p>{error && <p className="form-error" role="alert">{error}</p>}<div className="editor-actions"><Button variant="outline" disabled={pending} onClick={() => setDeleting(false)}>Keep class</Button><Button variant="destructive" disabled={pending} onClick={() => sample ? apply(preview(current.sessions.filter(s => s.id !== draft.id)), "Class deleted.") : run(() => deleteTimetableEntry({ id: draft.id, revision }), "Class deleted.")}>{pending ? "Deleting…" : "Delete class"}</Button></div></div> : <form onSubmit={saveClass} className="timetable-editor-form">
+        <DialogTitle className="dialog-title">{deleting ? "Delete this class?" : draft.id ? "Edit class" : "Add a class"}</DialogTitle>
+        <DialogDescription className="dialog-description">{deleting ? "This removes only this entry from your timetable. This cannot be undone." : "Weekly class · Bangkok time"}</DialogDescription>
+        {deleting ? <div className="timetable-editor-form"><strong>{draft.name}</strong><p>{DAYS[draft.day]} {draft.start}–{draft.end}</p>{error && <p className="form-error" role="alert">{error}</p>}<div className="editor-actions"><Button variant="outline" disabled={pending} onClick={() => setDeleting(false)}>Keep class</Button><Button variant="destructive" disabled={pending} onClick={() => sample ? apply(preview(current.sessions.filter(s => s.id !== draft.id)), "Class deleted.") : run(() => deleteTimetableEntry({ id: draft.id, revision }), "Class deleted.")}>{pending ? "Deleting…" : "Delete class"}</Button></div></div> : <form onSubmit={saveClass} className="timetable-editor-form">
           <fieldset disabled={pending}>
             <label className="field"><span>Course name</span><input required maxLength={240} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
             <div className="timetable-form-pair"><label className="field"><span>Course code <small>(optional)</small></span><input maxLength={64} value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} /></label><label className="field"><span>Section <small>(optional)</small></span><input maxLength={24} value={draft.section} onChange={e => setDraft({ ...draft, section: e.target.value })} /></label></div>

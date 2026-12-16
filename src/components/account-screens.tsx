@@ -158,8 +158,8 @@ export function SharingPolicy() {
           <div>
             <strong>Review before sharing</strong>
             <p>
-              You manage your own weekly classes and semester dates. Changes
-              reset on reload in this development preview.
+              You manage your own weekly classes. An admin sets the semester
+              dates. Changes reset on reload in this development preview.
             </p>
           </div>
         </div>

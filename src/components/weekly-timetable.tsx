@@ -55,7 +55,7 @@ export function WeeklyTimetable({
       <div className="empty-state timetable-empty">
         <BookOpen size={32} strokeWidth={1.4} />
         <h3>No timetable yet</h3>
-        {personal && <p>{friend.semester ? "Add your first class." : "Set a semester to add classes."}</p>}
+        {personal && <p>{friend.semester ? "Add your first class." : "Waiting for an admin to set the semester."}</p>}
       </div>
     );
   const agenda = daySessions(friend, day);

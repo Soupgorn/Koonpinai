@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { friends } from "./data";
+import { friends, semester } from "./data";
 import type { Friend } from "./types";
 import { requireSharedMember, requireTimetableMember } from "./auth/access";
 import { isUiPreviewEnabled } from "./preview";
-import { getMemberRepository, getTimetableRepository } from "@/db";
+import { getMemberRepository, getTermRepository, getTimetableRepository } from "@/db";
 import { projectStudent } from "@/db/timetable-repository";
 import { memberGate } from "./auth/domain";
 
@@ -15,6 +15,11 @@ function missingStorage(error: unknown): boolean {
     e = value.cause;
   }
   return false;
+}
+
+async function activeTerm() {
+  try { return await getTermRepository().getActive(); }
+  catch (error) { if (missingStorage(error)) return null; throw error; }
 }
 
 // Authenticated database reads stay on this server boundary.
@@ -40,13 +45,13 @@ export async function getMyTimetable(): Promise<Friend> {
       nickname: "June",
       thaiName: "จูน",
       initials: "J",
-      semester: null,
+      semester: { ...semester, key: "2569/1" },
       sessions: [],
       published: false,
       timetable: { revision: 0, updatedAt: null, storageReady: true },
     };
   const member = await requireTimetableMember();
-  try { return projectStudent(member, await getTimetableRepository().getOwn(member.id)); }
+  try { return projectStudent(member, await getTimetableRepository().getOwn(member.id), true, await activeTerm()); }
   catch (error) {
     if (missingStorage(error)) return projectStudent(member, null, false);
     throw new Error("Your timetable is temporarily unavailable. Try again.");

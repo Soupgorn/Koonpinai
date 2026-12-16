@@ -64,22 +64,22 @@ export async function rehearseStudentBrowser(o: { owner: Pool; root: string; art
     };
     const page = await context.newPage(); await signAs(0);
     await page.goto("https://app.example/my-timetable");
-    await page.getByRole("button", { name: "Set semester" }).click();
-    let dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Semester name").fill("Semester 1 / 2569"); await dialog.getByLabel("Start date").fill("2026-08-01"); await dialog.getByLabel("End date").fill("2026-12-31"); await dialog.getByRole("button", { name: "Save semester" }).click(); await expect(dialog).not.toBeVisible();
-    assert.equal((await o.owner.query("SELECT count(*)::int n FROM public.student_timetables WHERE member_id=$1", [ids[0]])).rows[0].n, 1);
+    // The rehearsal database stands in for the admin confirming a semester.
+    await o.owner.query("INSERT INTO public.academic_term(id,term_key,name,start_date,end_date,revision) VALUES(1,'2569/1','Semester 1 / 2569','2026-08-01','2026-12-31',1)");
+    await page.reload();
+    let dialog;
     await page.getByRole("button", { name: "Add class", exact: true }).click(); dialog = page.getByRole("dialog");
     await dialog.getByLabel("Course name", { exact: true }).fill("Persisted seminar"); await dialog.getByLabel("Weekday").selectOption("5"); await dialog.getByLabel("Start time").fill("08:45"); await dialog.getByLabel("End time").fill("10:15"); await dialog.getByRole("button", { name: "Add class", exact: true }).click(); await expect(dialog).not.toBeVisible();
     await page.reload(); await expect(page.locator(".timetable-event").filter({ hasText: "Persisted seminar" })).toBeVisible();
     assert.equal((await o.owner.query("SELECT start_time::text AS start FROM public.timetable_entries WHERE member_id=$1", [ids[0]])).rows[0].start, "08:45:00");
     await page.locator(".timetable-event").filter({ hasText: "Persisted seminar" }).click(); dialog = page.getByRole("dialog"); await dialog.getByLabel("Classroom / location").fill("E-204"); await dialog.getByRole("button", { name: "Save changes" }).click(); await expect(dialog).not.toBeVisible(); await page.reload();
     await expect(page.locator(".timetable-event").filter({ hasText: "Persisted seminar" })).toContainText("E-204");
-    checks.push("Actual built Next Server Actions persist own semester/add/edit through restricted Drizzle and survive reload");
+    checks.push("Actual built Next Server Actions persist own add/edit through restricted Drizzle and survive reload");
     await signAs(1); await page.goto(`https://app.example/friends/${ids[0]}`);
     await expect(page.getByRole("heading", { name: "Browser A", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add class", exact: true })).toHaveCount(0); await expect(page.locator(".timetable-event").filter({ hasText: "Persisted seminar" })).toBeVisible();
     await page.goto(`https://app.example/friends/${ids[2]}`); await expect(page.getByRole("heading", { name: "A little off the timetable." })).toBeVisible();
-    await signAs(2); await page.goto("https://app.example/my-timetable"); await expect(page.getByRole("button", { name: "Set semester" })).toBeVisible(); await page.goto("https://app.example/");
+    await signAs(2); await page.goto("https://app.example/my-timetable"); await expect(page.getByRole("button", { name: "Add class", exact: true })).toBeVisible(); await page.goto("https://app.example/");
     // Streaming redirects can finish after load while the real production
     // client hydrates. Wait for the exact navigation, within the proxy's bound.
     await page.waitForURL(url=>url.origin==='https://app.example'&&url.pathname==='/pending-approval',{timeout:20000});

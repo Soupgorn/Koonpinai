@@ -7,11 +7,6 @@ test("personal class editor adds, reviews overlap, edits and deletes with clear 
   await expect(page.getByRole("heading", { name: "My Timetable", exact: true })).toBeVisible();
   await expect(page.getByText(/Development preview/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Refresh timetable" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Set semester", exact: true }).click();
-  await page.getByLabel("Semester name").fill("Semester 1 / 2569");
-  await page.getByLabel("Start date").fill("2026-01-01");
-  await page.getByLabel("End date").fill("2026-12-31");
-  await page.getByRole("button", { name: "Save semester" }).click();
   const add = async (name: string, start: string, end: string) => {
     await page.getByRole("button", { name: "Add class", exact: true }).click();
     const dialog = page.getByRole("dialog");
@@ -71,16 +66,10 @@ test("personal class editor adds, reviews overlap, edits and deletes with clear 
   await expect(page.getByText(/API permission/)).toHaveCount(0);
 });
 
-test("semester dates validate and retired PDF URLs remain absent", async ({ page }) => {
+test("students get the central semester and retired PDF URLs remain absent", async ({ page }) => {
   await page.goto("/my-timetable");
-  await page.getByRole("button", { name: "Set semester" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Semester name").fill("Semester 2 / 2569");
-  await dialog.getByLabel("Start date").fill("2027-01-01");
-  await dialog.getByLabel("End date").fill("2027-04-30");
-  await dialog.getByRole("button", { name: "Save semester" }).click();
-  await expect(dialog).not.toBeVisible();
-  await expect(page.getByText(/Semester 2 \/ 2569 · 2027-01-01/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /semester/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add class", exact: true })).toBeEnabled();
   for (const path of ["/my-timetable/import", "/admin/import"]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);

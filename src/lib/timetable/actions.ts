@@ -6,14 +6,6 @@ import { timetableMessage, type TimetableResult } from "./model";
 
 // No owner/member ID is accepted from the browser. Auth.js validates the JWT
 // and its database revocation record before returning this authenticated actor.
-export async function saveTimetableTerm(input: unknown): Promise<TimetableResult> {
-  const actor = await requireMember();
-  try {
-    const snapshot = await getTimetableRepository().saveTerm(actor.id, input);
-    revalidatePath("/", "layout");
-    return { error: "", snapshot };
-  } catch (e) { return { error: timetableMessage(e) }; }
-}
 export async function saveTimetableEntry(input: unknown): Promise<TimetableResult> {
   const actor = await requireMember();
   try {

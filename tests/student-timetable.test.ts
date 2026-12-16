@@ -7,6 +7,7 @@ import { entryInput, termInput, conflicts, courseColor } from "../src/lib/timeta
 import { getAvailability, placeOverlaps } from "../src/lib/schedule";
 import type { Friend } from "../src/lib/types";
 import { WeeklyTimetable } from "../src/components/weekly-timetable";
+import { projectStudent } from "../src/db/timetable-repository";
 import { ClockProvider } from "../src/components/clock-provider";
 const base = { name: "Linear Algebra", day: 5, start: "08:45", end: "10:15", revision: 0 };
 test("student input requires name/day/exact times, permits missing optional fields and rejects client ownership", () => {
@@ -46,4 +47,14 @@ test('input validation rejects oversized and non-string timetable fields', () =>
     assert.equal(entryInput.safeParse({...base,...change}).success,false);
   }
   assert.equal(termInput.safeParse({name:'x'.repeat(101),start:'2026-08-01',end:'2026-12-31',revision:0}).success,false);
+});
+test("central semester applies to a student without classes; none set says to wait", () => {
+  const term = { key: "2569/2", name: "Semester 2 / 2569", start: "2026-11-30", end: "2027-04-03", revision: 1 };
+  const member = { id: randomUUID(), nickname: "Fixture", thaiName: "", department: "" } as Parameters<typeof projectStudent>[0];
+  const friend = projectStudent(member, null, true, term);
+  assert.equal(friend.semester?.key, "2569/2");
+  assert.equal(friend.published, false);
+  assert.equal(getAvailability(friend, new Date("2026-12-16T03:00:00Z")).kind, "no-schedule");
+  const html = renderToStaticMarkup(createElement(ClockProvider, null, createElement(WeeklyTimetable, { friend: projectStudent(member, null), personal: true })));
+  assert.match(html, /Waiting for an admin to set the semester/);
 });

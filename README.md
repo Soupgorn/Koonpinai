@@ -2,7 +2,7 @@
 
 Students maintain their own weekly timetables and see approved friends’ availability in **Asia/Bangkok**. Availability comes from class schedules, never GPS or attendance.
 
-Next.js 16 App Router, TypeScript, Tailwind/shadcn, Auth.js + KMITL Keycloak, PostgreSQL, Drizzle and Zod. The active hosted database remains Supabase; a separate self-hosted PostgreSQL17 environment is prepared locally. **Database-first:** no external timetable provider, PDF/OCR or Supabase Auth.
+Next.js 16 App Router, TypeScript, Tailwind/shadcn, Auth.js + KMITL Keycloak, PostgreSQL, Drizzle and Zod. The active hosted database remains Supabase; a separate self-hosted PostgreSQL17 environment is prepared locally. **Database-first:** no external timetable provider, PDF/OCR or Supabase Auth; only the semester dates are read from the KMITL OIA page.
 
 Latest [release-readiness evidence](docs/RELEASE_READINESS.md): private synthetic CloudStack functional tests passed. October 23 management checks passed on five fresh key-only SSH connections over 147 seconds; the tested application stack remains intentionally stopped after cleanup. An earlier failed probe is retained in the evidence. Production migration and cutover remain NO-GO. The sealed candidate/rollback images passed the actual Linux Compose rehearsal. Offsite recovery is deferred by the owner for disposable staging data only. See the [manual CloudStack firewall checklist and console diagnostics](operations/release/firewall-review.PLAN.md); no firewall settings were changed.
 
@@ -24,7 +24,7 @@ Open [localhost:3000](http://localhost:3000). See [docs/AUTH.md](docs/AUTH.md) f
 ## Product flows
 
 - KMITL SSO creates/reuses an account; profile, current sharing acknowledgement and approval govern shared access.
-- My Timetable: set semester dates, add/edit/delete your own weekly sessions. Optional course code, section and location; required course name, day and exact times.
+- My Timetable: add/edit/delete your own weekly sessions. Semester dates come from the OIA page and are confirmed by an admin. Optional course code, section and location; required course name, day and exact times.
 - Conflicts require explicit overlap acknowledgement; duplicates and stale-tab writes are rejected. Delete asks for confirmation.
 - Pending students can prepare their own private timetable after setup/current policy. Suspended accounts cannot edit. Pending, suspended and policy-outdated schedules are excluded from shared reads.
 - Administrators manage approvals; they cannot edit other students’ timetables.
