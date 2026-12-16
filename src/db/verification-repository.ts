@@ -88,6 +88,16 @@ export function createVerificationRepository(db: NodePgDatabase) {
         await tx.insert(terms).values({ name: data.name, startDate: data.start, endDate: data.end });
       });
     },
+    /** Corrects the open semester's name or dates. Nothing is deleted and nobody re-uploads. */
+    async editTerm(actorId: string, input: unknown) {
+      const data = openTermInput.parse(input);
+      return asAdmin(actorId, async tx => {
+        await tx.execute(sql`select pg_advisory_xact_lock(${TERM_LOCK})`);
+        const term = await currentTerm(tx);
+        if (!term) throw new VerificationError("closed");
+        await tx.update(terms).set({ name: data.name, startDate: data.start, endDate: data.end }).where(eq(terms.id, term.id));
+      });
+    },
     review: (actorId: string) => asAdmin(actorId, async tx => {
       const term = await currentTerm(tx);
       const rows = await tx.select({
@@ -96,7 +106,12 @@ export function createVerificationRepository(db: NodePgDatabase) {
       }).from(timetableSubmissions).innerJoin(members, eq(members.id, timetableSubmissions.memberId))
         .where(eq(timetableSubmissions.status, "pending")).orderBy(timetableSubmissions.submittedAt);
       const pending: PendingSubmission[] = rows.map(r => ({ ...r, submittedAt: r.submittedAt.toISOString() }));
-      return { term: term && { name: term.name, start: term.startDate, end: term.endDate }, pending };
+      // What opening another semester would delete, hidden timetables included.
+      await tx.execute(sql`select set_config('app.term_count', 'on', true)`);
+      const { rows: [stored] } = await tx.execute<{ students: number; classes: number }>(sql`select
+        (select count(*)::int from ${studentTimetables}) students, (select count(*)::int from ${timetableEntries}) classes`);
+      await tx.execute(sql`select set_config('app.term_count', '', true)`);
+      return { term: term && { name: term.name, start: term.startDate, end: term.endDate }, pending, stored };
     }),
     file: (actorId: string, memberId: string) => asAdmin(actorId, async tx => {
       const [row] = await tx.select({ file: timetableSubmissions.file }).from(timetableSubmissions).where(eq(timetableSubmissions.memberId, memberId));

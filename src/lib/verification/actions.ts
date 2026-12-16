@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin, requireMember } from "../auth/access";
 import { getVerificationRepository } from "@/db";
 import type { FormState } from "../auth/actions";
+import { getTermSource } from "../term/source";
 import { MAX_PDF_BYTES, VerificationError, verificationMessage } from "./model";
 
 /** Resolves to an error message, or an empty string once submitted. */
@@ -24,6 +25,20 @@ export async function openSemester(_previous: FormState, form: FormData): Promis
   } catch (error) { return { error: verificationMessage(error) }; }
   revalidatePath("/", "layout");
   return { error: "", success: "Semester opened." };
+}
+export async function editSemester(_previous: FormState, form: FormData): Promise<FormState> {
+  const actor = await requireAdmin();
+  try {
+    await getVerificationRepository().editTerm(actor.id, { name: form.get("name"), start: form.get("start"), end: form.get("end") });
+  } catch (error) { return { error: verificationMessage(error) }; }
+  revalidatePath("/", "layout");
+  return { error: "", success: "Semester updated. Nothing was deleted." };
+}
+export async function checkSemesterSource(): Promise<FormState> {
+  await requireAdmin();
+  const { error } = await getTermSource().refresh();
+  revalidatePath("/admin/verification");
+  return error ? { error: "Couldn’t read the KMITL OIA page." } : { error: "", success: "Checked the KMITL OIA page." };
 }
 export async function decideSubmission(_previous: FormState, form: FormData): Promise<FormState> {
   const actor = await requireAdmin();

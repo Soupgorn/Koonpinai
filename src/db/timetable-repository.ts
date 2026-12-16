@@ -11,8 +11,9 @@ type Term = typeof studentTimetables.$inferSelect;
 type Entry = typeof timetableEntries.$inferSelect;
 const eligible = (m: Member) => m.status !== "suspended" && !!m.profileCompletedAt && !!m.policyAcceptedAt && m.policyVersion === POLICY_VERSION;
 const shared = (m: Member) => eligible(m) && m.status === "approved";
-const snapshot = (term: Term, entries: Entry[]): TimetableSnapshot => ({
-  semester: { name: term.name, start: term.startDate, end: term.endDate },
+/** An open semester's dates win over the copy stored with each timetable. */
+const snapshot = (term: Term, entries: Entry[], open: Awaited<ReturnType<typeof currentTerm>>): TimetableSnapshot => ({
+  semester: { name: open?.name ?? term.name, start: open?.startDate ?? term.startDate, end: open?.endDate ?? term.endDate },
   revision: term.revision, updatedAt: term.updatedAt.toISOString(),
   sessions: entries.map(e => ({ id: e.id, name: e.courseName, code: e.courseCode, section: e.section, day: e.day as Day, start: e.start.slice(0, 5), end: e.end.slice(0, 5), room: e.room, color: courseColor(e.courseCode, e.courseName) })),
 });
@@ -37,7 +38,7 @@ export function createTimetableRepository(db: NodePgDatabase) {
   async function load(tx: Tx, actorId: string) {
     const [term] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId));
     if (!term) return null;
-    return snapshot(term, await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)).orderBy(timetableEntries.day, timetableEntries.start, timetableEntries.id));
+    return snapshot(term, await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)).orderBy(timetableEntries.day, timetableEntries.start, timetableEntries.id), await currentTerm(tx));
   }
   /** Once a semester is open, classes change only after that semester's document is approved. */
   async function lock(tx: Tx, actor: Member, revision: number) {
@@ -122,7 +123,7 @@ export function createTimetableRepository(db: NodePgDatabase) {
         const current = await currentTerm(tx);
         const terms = await tx.select().from(studentTimetables).where(inArray(studentTimetables.memberId, ids));
         const entries = await tx.select().from(timetableEntries).where(inArray(timetableEntries.memberId, ids));
-        return people.map(p => { const t = isVerified(p, current) ? terms.find(t => t.memberId === p.id) : undefined; return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id)) : null); });
+        return people.map(p => { const t = isVerified(p, current) ? terms.find(t => t.memberId === p.id) : undefined; return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id), current) : null); });
       });
     },
   };

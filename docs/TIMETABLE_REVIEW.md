@@ -2,6 +2,7 @@
 
 - Sign-up: profile → sharing policy → upload the KMITL PDF (`/verify`) → administrator review (`/admin/verification`).
 - Nothing is required until an administrator opens the first semester. Opening a semester **permanently deletes** every timetable, class and submission from before it (including those entered before the first semester), so everyone, including approved students, uploads again. Only the old semester names and dates remain.
+- An administrator can correct the open semester's name or dates without deleting anything (migration 0004), and "Check now" re-reads the OIA page.
 - The PDF is stored in `timetable_submissions.file` only while pending (max 5 MB) and cleared on every decision. Database backups taken meanwhile still contain it.
 - "Changed by student" is reported by the browser. The reviewer must compare with the PDF.
 - After approval a student can edit classes without another review.

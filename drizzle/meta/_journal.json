@@ -29,6 +29,13 @@
       "when": 1797403931628,
       "tag": "0003_timetable_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797403932628,
+      "tag": "0004_term_admin",
+      "breakpoints": true
     }
   ]
 }
