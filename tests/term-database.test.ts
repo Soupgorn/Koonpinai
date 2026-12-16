@@ -24,8 +24,17 @@ test("central semester and rollover on a real database", { skip: !url && "TERM_T
     await owner.query("CREATE ROLE koonpinai_runtime LOGIN PASSWORD 'local-test-only'; CREATE ROLE koonpinai_migrator LOGIN PASSWORD 'local-test-only'");
     const c = await owner.connect();
     try {
-      assert.equal(await executeReviewedMigrations(c, "0003"), 4);
+      // Upgrade path: an existing 0002 database, then 0003 run by the migrator.
+      // 0003's own grants must be enough; `access` is not re-run before the checks.
+      assert.equal(await executeReviewedMigrations(c, "0002"), 3);
       await configureAccess(c);
+      const upgrade = new URL(url!);
+      upgrade.username = "koonpinai_migrator";
+      upgrade.password = "local-test-only";
+      const migrator = new Pool({ connectionString: upgrade.href, max: 1 });
+      const m = await migrator.connect();
+      try { assert.equal(await executeReviewedMigrations(m, "0003"), 1); }
+      finally { m.release(); await migrator.end(); }
       await verifyAccess(c);
     } finally { c.release(); }
 
@@ -87,6 +96,12 @@ test("central semester and rollover on a real database", { skip: !url && "TERM_T
     assert.equal(people.find(p => p.id === admin)!.published, false);
     await assert.rejects(timetables.deleteEntry(admin, { id: saved.sessions[0].id, revision: saved.revision }));
     assert.equal(await count("timetable_entries"), 1);
+
+    // The runbook then re-runs `access`; it must leave the same safe state.
+    const again = await owner.connect();
+    try { await configureAccess(again); await verifyAccess(again); }
+    finally { again.release(); }
+    assert.equal((await terms.getActive())?.key, "2569/2");
   } finally {
     await runtime.end();
     await owner.end();
