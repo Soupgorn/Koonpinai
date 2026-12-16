@@ -73,7 +73,7 @@ test('artifact pin detects incorrect versions, modified code and paths outside t
   const sha=(b:string)=>createHash('sha256').update(b).digest('hex');
   try{
     const payload=join(dir,'payload.txt');writeFileSync(payload,'PUBLIC original fixture');
-    const m={format:1,next:NEXT_VERSION,nodeMajor:24,policyVersion:'2026-10-22-student-v3',schemaMigrationsApplied:false,files:{'payload.txt':sha('PUBLIC original fixture')}};
+    const m={format:1,next:NEXT_VERSION,nodeMajor:24,policyVersion:'2026-12-16-student-v4',schemaMigrationsApplied:false,files:{'payload.txt':sha('PUBLIC original fixture')}};
     const bytes=JSON.stringify(m);writeFileSync(join(dir,'runtime-artifact.json'),bytes);
     assert.doesNotThrow(()=>verifyArtifact(dir,sha(bytes)));
     assert.throws(()=>verifyArtifact(dir,'0'.repeat(64)),/ARTIFACT_PIN_MISMATCH/);

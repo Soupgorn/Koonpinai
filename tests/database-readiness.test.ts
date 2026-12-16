@@ -145,7 +145,7 @@ test("ledger comparison rejects edited, reordered, missing and unknown migration
     rows = files
       .slice(0, 2)
       .map((f) => ({ hash: f.hash, created_at: f.folderMillis }));
-  assert.equal(verifyMigrationLedger(files, rows).length, 1);
+  assert.equal(verifyMigrationLedger(files, rows).length, files.length - 2);
   assert.throws(() =>
     verifyMigrationLedger(files, [{ ...rows[0], hash: "changed" }]),
   );

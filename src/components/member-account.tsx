@@ -193,7 +193,7 @@ export function MemberPolicy({ member }: { member: MemberView }) {
           <div>
             <strong>Only the timetable details we need</strong>
             <p>
-              Your profile, semester dates and class entries are stored in Koonpinai. Shared schedules are hidden if your account is pending or suspended, or your acknowledgement is out of date. Your university identity and email are not shown in the directory.
+              Your profile, semester dates and class entries are stored in Koonpinai. When asked to verify a semester, you upload your timetable PDF, which includes your name and student ID; only administrators can open it, and it is deleted once they decide. Shared schedules are hidden if your account is pending or suspended, or your acknowledgement is out of date. Your university identity and email are not shown in the directory.
             </p>
           </div>
         </div>

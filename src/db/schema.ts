@@ -11,14 +11,18 @@ import {
   smallint,
   time,
   check,
+  customType,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { SubmittedClasses } from "../lib/verification/model";
 export const approvalStatus = pgEnum("approval_status", [
   "pending",
   "approved",
   "suspended",
 ]);
 export const memberRole = pgEnum("member_role", ["member", "admin"]);
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 export const members = pgTable(
   "members",
   {
@@ -41,6 +45,8 @@ export const members = pgTable(
     }),
     status: approvalStatus("status").notNull().default("pending"),
     role: memberRole("role").notNull().default("member"),
+    /** Semester whose timetable document an administrator last approved. */
+    verifiedTermId: uuid("verified_term_id"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .notNull()
       .defaultNow(),
@@ -88,6 +94,34 @@ export const timetableEntries = pgTable("timetable_entries", {
   check("entry_optional_lengths", sql`length(${t.courseCode}) <= 64 AND length(${t.section}) <= 24 AND length(${t.room}) <= 160`),
   check("entry_weekday", sql`${t.day} BETWEEN 0 AND 6`),
   check("entry_times", sql`${t.start} < ${t.end} AND ${t.end} < time '24:00' AND extract(second from ${t.start}) = 0 AND extract(second from ${t.end}) = 0`),
+]).enableRLS();
+/** Semesters opened by an administrator. The most recently opened is current. */
+export const terms = pgTable("terms", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  openedAt: timestamp("opened_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, t => [
+  check("term_dates", sql`${t.startDate} <= ${t.endDate}`),
+  check("term_name", sql`length(btrim(${t.name})) BETWEEN 1 AND 100`),
+]).enableRLS();
+/** One review request per student. The PDF exists only while it is pending. */
+export const timetableSubmissions = pgTable("timetable_submissions", {
+  memberId: uuid("member_id").primaryKey().references(() => members.id, { onDelete: "cascade" }),
+  termId: uuid("term_id").notNull().references(() => terms.id),
+  status: text("status").$type<"pending" | "approved" | "rejected">().notNull(),
+  file: bytea("file"),
+  classes: jsonb("classes").$type<SubmittedClasses>().notNull(),
+  reason: text("reason").notNull().default(""),
+  submittedAt: timestamp("submitted_at", { withTimezone: true, mode: "date", precision: 3 }).notNull().defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true, mode: "date" }),
+  decidedBy: uuid("decided_by").references(() => members.id, { onDelete: "set null" }),
+}, t => [
+  check("submission_status", sql`${t.status} IN ('pending','approved','rejected')`),
+  check("submission_file", sql`(${t.status} = 'pending') = (${t.file} IS NOT NULL)`),
+  check("submission_file_size", sql`octet_length(${t.file}) <= 5242880`),
+  check("submission_reason", sql`length(${t.reason}) <= 300`),
 ]).enableRLS();
 /** Revocation records augment encrypted JWTs; no provider tokens are persisted. */
 export const applicationSessions = pgTable(

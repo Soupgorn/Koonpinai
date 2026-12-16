@@ -1807,3 +1807,12 @@ summary {
 .timetable-import { max-height: 90dvh; overflow-y: auto; }
 .import-row { border: 0; border-top: 1px solid var(--border); padding: 14px 0 0; display: grid; gap: 12px; }
 .import-keep { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+
+/* Timetable review */
+.review-card { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; padding: 16px; margin-block: 16px; }
+.review-card h2 small { font-weight: 400; font-size: .8rem; }
+.review-card a { display: inline-flex; gap: 6px; align-items: center; text-decoration: underline; }
+.review-card ul { display: grid; gap: 4px; margin-block: 12px; }
+.review-edited { display: inline-block; margin-left: 6px; font-weight: 700; font-style: normal; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.review-actions .field { flex: 1 1 240px; }

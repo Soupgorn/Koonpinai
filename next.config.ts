@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   // Clean CI/container builds do not reuse .next/cache. Avoid retaining and
   // serializing a Turbopack cache alongside the TypeScript build worker.
   experimental: {
-    serverActions: { bodySizeLimit: "1mb" },
+    serverActions: { bodySizeLimit: "6mb" },
     turbopackFileSystemCacheForBuild: false,
     webpackMemoryOptimizations: true,
   },

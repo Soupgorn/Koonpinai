@@ -4,11 +4,13 @@ import type { ClassSession, Semester } from "../types";
 const date = z.string().refine(v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v, "Choose a valid date.");
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Use a valid time.");
 const optional = (max: number) => z.string().trim().max(max).default("");
-export const termInput = z.object({
+const termFields = {
   name: z.string().trim().min(1, "Enter a semester name.").max(100),
   start: date, end: date,
-  revision: z.number().int().min(0),
-}).strict().refine(v => v.start <= v.end, { path: ["end"], message: "End date must be on or after start date." });
+};
+const orderedDates = { path: ["end"], message: "End date must be on or after start date." };
+export const termInput = z.object({ ...termFields, revision: z.number().int().min(0) }).strict().refine(v => v.start <= v.end, orderedDates);
+export const openTermInput = z.object(termFields).strict().refine(v => v.start <= v.end, orderedDates);
 const entryFields = z.object({
   id: z.uuid().optional(),
   name: z.string().trim().min(1, "Enter a course name.").max(240),
@@ -33,7 +35,7 @@ export interface TimetableSnapshot {
 }
 export type TimetableResult = { error: string; snapshot?: TimetableSnapshot };
 export class TimetableError extends Error {
-  constructor(readonly code: "access" | "conflict" | "overlap" | "duplicate" | "missing" | "limit") { super(code); }
+  constructor(readonly code: "access" | "conflict" | "overlap" | "duplicate" | "missing" | "limit" | "unverified" | "termlocked") { super(code); }
 }
 export function conflicts(a: { day: number; start: string; end: string }, b: { day: number; start: string; end: string }) {
   return a.day === b.day && a.start < b.end && b.start < a.end;
@@ -54,6 +56,8 @@ export function timetableMessage(error: unknown) {
     duplicate: "This exact class is already in your timetable.",
     missing: "The class or semester was not found. Reload your timetable.",
     limit: "A timetable can contain up to 200 classes.",
+    unverified: "Upload this semester's timetable PDF and wait for approval before editing classes.",
+    termlocked: "Semester dates are set by an administrator.",
   }[error.code];
   return "Your timetable could not be saved. Check your connection and try again. If storage is not enabled yet, contact the administrator.";
 }

@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { members, studentTimetables, timetableEntries } from "./schema";
+import { currentTerm, isVerified } from "./verification-repository";
 import { POLICY_VERSION, type Member } from "../lib/auth/domain";
 import { conflicts, courseColor, deleteInput, entryInput, importInput, sameClass, termInput, TimetableError, type TimetableSnapshot } from "../lib/timetable/model";
 import type { Day, Friend } from "../lib/types";
@@ -38,7 +39,10 @@ export function createTimetableRepository(db: NodePgDatabase) {
     if (!term) return null;
     return snapshot(term, await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)).orderBy(timetableEntries.day, timetableEntries.start, timetableEntries.id));
   }
-  async function lock(tx: Tx, actorId: string, revision: number) {
+  /** Once a semester is open, classes change only after that semester's document is approved. */
+  async function lock(tx: Tx, actor: Member, revision: number) {
+    const actorId = actor.id;
+    if (!isVerified(actor, await currentTerm(tx))) throw new TimetableError("unverified");
     const [term] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId)).for("update");
     if (!term) throw new TimetableError("missing");
     if (term.revision !== revision) throw new TimetableError("conflict");
@@ -54,6 +58,7 @@ export function createTimetableRepository(db: NodePgDatabase) {
       const data = termInput.parse(input);
       return asActor(actorId, async tx => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${actorId}, 0))`);
+        if (await currentTerm(tx)) throw new TimetableError("termlocked");
         const [existing] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId)).for("update");
         if ((existing?.revision ?? 0) !== data.revision) throw new TimetableError("conflict");
         const values = { name: data.name, startDate: data.start, endDate: data.end };
@@ -64,8 +69,8 @@ export function createTimetableRepository(db: NodePgDatabase) {
     },
     async saveEntry(actorId: string, input: unknown) {
       const data = entryInput.parse(input);
-      return asActor(actorId, async tx => {
-        await lock(tx, actorId, data.revision);
+      return asActor(actorId, async (tx, actor) => {
+        await lock(tx, actor, data.revision);
         const entries = await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId));
         if (data.id && !entries.some(e => e.id === data.id)) throw new TimetableError("missing");
         if (!data.id && entries.length >= 200) throw new TimetableError("limit");
@@ -81,8 +86,8 @@ export function createTimetableRepository(db: NodePgDatabase) {
     /** All or nothing. Classes already saved are skipped, so re-importing is safe. */
     async importEntries(actorId: string, input: unknown) {
       const data = importInput.parse(input);
-      return asActor(actorId, async tx => {
-        await lock(tx, actorId, data.revision);
+      return asActor(actorId, async (tx, actor) => {
+        await lock(tx, actor, data.revision);
         const saved = (await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)))
           .map(e => ({ name: e.courseName, code: e.courseCode, section: e.section, room: e.room, day: e.day, start: e.start.slice(0, 5), end: e.end.slice(0, 5) }));
         const fresh: typeof data.entries = [];
@@ -100,8 +105,8 @@ export function createTimetableRepository(db: NodePgDatabase) {
     },
     async deleteEntry(actorId: string, input: unknown) {
       const data = deleteInput.parse(input);
-      return asActor(actorId, async tx => {
-        await lock(tx, actorId, data.revision);
+      return asActor(actorId, async (tx, actor) => {
+        await lock(tx, actor, data.revision);
         const removed = await tx.delete(timetableEntries).where(and(eq(timetableEntries.id, data.id), eq(timetableEntries.memberId, actorId))).returning({ id: timetableEntries.id });
         if (removed.length !== 1) throw new TimetableError("missing");
         return changed(tx, actorId);
@@ -114,9 +119,10 @@ export function createTimetableRepository(db: NodePgDatabase) {
         const people = (await tx.select().from(members).where(and(eq(members.status, "approved"), eq(members.policyVersion, POLICY_VERSION)))).filter(shared);
         if (!people.length) return [];
         const ids = people.map(p => p.id);
+        const current = await currentTerm(tx);
         const terms = await tx.select().from(studentTimetables).where(inArray(studentTimetables.memberId, ids));
         const entries = await tx.select().from(timetableEntries).where(inArray(timetableEntries.memberId, ids));
-        return people.map(p => { const t = terms.find(t => t.memberId === p.id); return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id)) : null); });
+        return people.map(p => { const t = isVerified(p, current) ? terms.find(t => t.memberId === p.id) : undefined; return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id)) : null); });
       });
     },
   };

@@ -56,7 +56,7 @@ test('ciphertext-only offsite transport recovers without source archive, preserv
 });
 test('release images require source, policy, nonroot launcher and runtime-only environment',()=>{
  const c={User:'nodeapp',WorkingDir:'/app',StopSignal:'SIGTERM',Healthcheck:{Test:['CMD','node']},Cmd:['node','runtime/launch.mjs','/run/secrets/koonpinai-runtime-manifest.json'],Env:['NODE_ENV=production']};
- const m={artifactSha256:'a'.repeat(64),buildId:'b'.repeat(64),policyVersion:'2026-10-22-student-v3',next:NEXT_VERSION,nodeMajor:24,schemaMigrationsApplied:false};
+ const m={artifactSha256:'a'.repeat(64),buildId:'b'.repeat(64),policyVersion:'2026-12-16-student-v4',next:NEXT_VERSION,nodeMajor:24,schemaMigrationsApplied:false};
  assert.doesNotThrow(()=>validateImage(c,m,'a'.repeat(64),'b'.repeat(64)));
  for(const v of [{...c,User:'root'},{...c,Env:['DATABASE_URL=PUBLIC-fixture']},{...c,Cmd:['node','server.js']}])assert.throws(()=>validateImage(v,m,'a'.repeat(64),'b'.repeat(64)));
  for(const v of [{...m,policyVersion:'2026-10-21'},{...m,buildId:'wrong'},{...m,schemaMigrationsApplied:true}])assert.throws(()=>validateImage(c,v,'a'.repeat(64),'b'.repeat(64)));

@@ -22,6 +22,13 @@
       "when": 1792605397521,
       "tag": "0002_student_timetables",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797403931628,
+      "tag": "0003_timetable_verification",
+      "breakpoints": true
     }
   ]
 }

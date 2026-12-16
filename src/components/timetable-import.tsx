@@ -12,6 +12,15 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dial
 export type ReviewedClass = Omit<ImportedClass, "day"> & { day: Day };
 type Row = ImportedClass & { keep: boolean };
 
+export function ClassFields({ row, onChange }: { row: ImportedClass; onChange: (change: Partial<ImportedClass>) => void }) {
+  return <>
+      <label className="field"><span>Course name</span><input required maxLength={240} value={row.name} onChange={e => onChange({ name: e.target.value })} /></label>
+      <div className="timetable-form-pair"><label className="field"><span>Course code</span><input maxLength={64} value={row.code} onChange={e => onChange({ code: e.target.value })} /></label><label className="field"><span>Section</span><input maxLength={24} value={row.section} onChange={e => onChange({ section: e.target.value })} /></label></div>
+      <div className="timetable-form-pair"><label className="field"><span>Weekday</span><select required value={row.day ?? ""} onChange={e => onChange({ day: Number(e.target.value) })}><option value="" disabled>Choose a day</option>{WEEK_DAYS.map(d => <option key={d} value={d}>{DAYS[d]}</option>)}</select></label><label className="field"><span>Classroom</span><input maxLength={160} value={row.room} onChange={e => onChange({ room: e.target.value })} /></label></div>
+      <div className="timetable-form-pair"><label className="field"><span>Start time</span><input required type="time" value={row.start} onChange={e => onChange({ start: e.target.value })} /></label><label className="field"><span>End time</span><input required type="time" value={row.end} onChange={e => onChange({ end: e.target.value })} /></label></div>
+  </>;
+}
+
 export function TimetableImport({ disabled, existing, onSave }: {
   disabled: boolean;
   existing: ClassSession[];
@@ -58,12 +67,7 @@ export function TimetableImport({ disabled, existing, onSave }: {
           {!!rows.length && <p className="help">Check each class against your PDF before saving.</p>}
           {rows.map((r, i) => <fieldset key={i} className="import-row" disabled={saving}>
             <label className="import-keep"><input type="checkbox" checked={r.keep} onChange={e => update(i, { keep: e.target.checked })} />Class {i + 1}</label>
-            {r.keep && <>
-              <label className="field"><span>Course name</span><input required maxLength={240} value={r.name} onChange={e => update(i, { name: e.target.value })} /></label>
-              <div className="timetable-form-pair"><label className="field"><span>Course code</span><input maxLength={64} value={r.code} onChange={e => update(i, { code: e.target.value })} /></label><label className="field"><span>Section</span><input maxLength={24} value={r.section} onChange={e => update(i, { section: e.target.value })} /></label></div>
-              <div className="timetable-form-pair"><label className="field"><span>Weekday</span><select required value={r.day ?? ""} onChange={e => update(i, { day: Number(e.target.value) })}><option value="" disabled>Choose a day</option>{WEEK_DAYS.map(d => <option key={d} value={d}>{DAYS[d]}</option>)}</select></label><label className="field"><span>Classroom</span><input maxLength={160} value={r.room} onChange={e => update(i, { room: e.target.value })} /></label></div>
-              <div className="timetable-form-pair"><label className="field"><span>Start time</span><input required type="time" value={r.start} onChange={e => update(i, { start: e.target.value })} /></label><label className="field"><span>End time</span><input required type="time" value={r.end} onChange={e => update(i, { end: e.target.value })} /></label></div>
-            </>}
+            {r.keep && <ClassFields row={r} onChange={change => update(i, change)} />}
           </fieldset>)}
           {!!overlapping.length && <div className="overlap-review"><p><AlertTriangle size={16} />{overlapping.length} selected {overlapping.length === 1 ? "class overlaps" : "classes overlap"} another class.</p><label><input type="checkbox" checked={allowOverlap} onChange={e => { setAllowOverlap(e.target.checked); setError(""); }} />Keep overlaps in my timetable</label></div>}
           {error && <p className="form-error" role="alert">{error}</p>}

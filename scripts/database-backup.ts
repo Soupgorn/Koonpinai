@@ -121,8 +121,8 @@ async function main() {
         )
       ).rows;
       const evidence = [];
-      for (const table of ["members", "application_sessions", "student_timetables", "timetable_entries"].filter(name => tables.some(t => t.schemaname === "public" && t.tablename === name))) {
-        const order = table === "student_timetables" ? "member_id" : "id";
+      for (const table of ["members", "application_sessions", "student_timetables", "timetable_entries", "terms", "timetable_submissions"].filter(name => tables.some(t => t.schemaname === "public" && t.tablename === name))) {
+        const order = table === "student_timetables" || table === "timetable_submissions" ? "member_id" : "id";
         const result = await client.query(
           `SELECT count(*)::text AS rows,md5(COALESCE(jsonb_agg(to_jsonb(t) ORDER BY ${order})::text,'[]')) AS digest FROM public.${table} t`,
         );

@@ -29,6 +29,7 @@ export const config = {
     "/admin/:path*",
     "/onboarding/:path*",
     "/pending-approval",
+    "/verify",
     "/my-timetable/:path*",
     "/account/:path*",
   ],

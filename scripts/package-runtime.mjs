@@ -12,7 +12,7 @@ export function packageRuntime(build, output) {
   const lock=JSON.parse(readFileSync(join(build,'package-lock.json'),'utf8'));
   if(lock.packages['node_modules/next'].version!==NEXT_VERSION)throw Error('NEXT_VERSION_NOT_REVIEWED');
   const policy=readFileSync(join(build,'src/lib/auth/domain.ts'),'utf8').match(/POLICY_VERSION\s*=\s*"([^"]+)"/)?.[1];
-  if(policy!=='2026-10-22-student-v3')throw Error('POLICY_RENEWAL_MUST_BE_PRESERVED');
+  if(policy!=='2026-12-16-student-v4')throw Error('POLICY_RENEWAL_MUST_BE_PRESERVED');
   cpSync(join(build,'.next/standalone'),output,{recursive:true,errorOnExist:true});
   cpSync(join(build,'.next/static'),join(output,'.next/static'),{recursive:true});
   cpSync(join(build,'public'),join(output,'public'),{recursive:true});
