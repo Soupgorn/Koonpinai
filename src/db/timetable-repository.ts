@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { members, studentTimetables, timetableEntries } from "./schema";
-import { currentTerm, isVerified } from "./verification-repository";
+import { members, studentTimetables, timetableEntries, timetableOwners } from "./schema";
+import { currentTerm } from "./semester-repository";
 import { POLICY_VERSION, type Member } from "../lib/auth/domain";
 import { conflicts, courseColor, deleteInput, entryInput, importInput, sameClass, termInput, TimetableError, type TimetableSnapshot } from "../lib/timetable/model";
 import type { Day, Friend } from "../lib/types";
@@ -14,18 +14,19 @@ const shared = (m: Member) => eligible(m) && m.status === "approved";
 /** An open semester's dates win over the copy stored with each timetable. */
 const snapshot = (term: Term, entries: Entry[], open: Awaited<ReturnType<typeof currentTerm>>): TimetableSnapshot => ({
   semester: { name: open?.name ?? term.name, start: open?.startDate ?? term.startDate, end: open?.endDate ?? term.endDate },
-  revision: term.revision, updatedAt: term.updatedAt.toISOString(),
+  revision: term.revision, updatedAt: term.updatedAt.toISOString(), semesterFixed: !!open,
   sessions: entries.map(e => ({ id: e.id, name: e.courseName, code: e.courseCode, section: e.section, day: e.day as Day, start: e.start.slice(0, 5), end: e.end.slice(0, 5), room: e.room, color: courseColor(e.courseCode, e.courseName) })),
 });
 export function projectStudent(member: Member, timetable: TimetableSnapshot | null, storageReady = true): Friend {
   return { id: member.id, nickname: member.nickname, thaiName: member.thaiName, department: member.department, initials: member.nickname[0]?.toUpperCase() || "?", avatar: 0,
     semester: timetable?.semester ?? null, sessions: timetable?.sessions ?? [], published: timetable !== null,
-    timetable: { revision: timetable?.revision ?? 0, updatedAt: timetable?.updatedAt ?? null, storageReady } };
+    timetable: { revision: timetable?.revision ?? 0, updatedAt: timetable?.updatedAt ?? null, storageReady, semesterFixed: timetable?.semesterFixed ?? false } };
 }
 
 /** Actor IDs MUST come from validated Auth.js sessions, never request/form
  * ownership fields. The server-only factory lives in src/db/index.ts.
  * RLS context is transaction-local, not a Supabase Auth JWT claim. */
+export type SharedFriends = { locked: true } | { locked: false; friends: Friend[] };
 export function createTimetableRepository(db: NodePgDatabase) {
   async function asActor<T>(actorId: string, work: (tx: Tx, actor: Member) => Promise<T>): Promise<T> {
     return db.transaction(async tx => {
@@ -35,17 +36,26 @@ export function createTimetableRepository(db: NodePgDatabase) {
       return work(tx, actor);
     });
   }
-  async function load(tx: Tx, actorId: string) {
+  /** The student's own view. Without a row yet, the open semester is shown with no classes. */
+  async function load(tx: Tx, actorId: string): Promise<TimetableSnapshot | null> {
+    const open = await currentTerm(tx);
     const [term] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId));
-    if (!term) return null;
-    return snapshot(term, await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)).orderBy(timetableEntries.day, timetableEntries.start, timetableEntries.id), await currentTerm(tx));
+    if (!term) return open ? { semester: { name: open.name, start: open.startDate, end: open.endDate }, revision: 0, updatedAt: null, sessions: [], semesterFixed: true } : null;
+    return snapshot(term, await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)).orderBy(timetableEntries.day, timetableEntries.start, timetableEntries.id), open);
   }
-  /** Once a semester is open, classes change only after that semester's document is approved. */
+  /** The row is created on the first change, from the open semester. */
+  async function ensure(tx: Tx, actorId: string) {
+    const find = () => tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId)).for("update");
+    const [existing] = await find();
+    if (existing) return existing;
+    const open = await currentTerm(tx);
+    if (!open) throw new TimetableError("semester");
+    await tx.insert(studentTimetables).values({ memberId: actorId, name: open.name, startDate: open.startDate, endDate: open.endDate }).onConflictDoNothing();
+    const [created] = await find();
+    return created;
+  }
   async function lock(tx: Tx, actor: Member, revision: number) {
-    const actorId = actor.id;
-    if (!isVerified(actor, await currentTerm(tx))) throw new TimetableError("unverified");
-    const [term] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId)).for("update");
-    if (!term) throw new TimetableError("missing");
+    const term = await ensure(tx, actor.id);
     if (term.revision !== revision) throw new TimetableError("conflict");
     return term;
   }
@@ -113,17 +123,21 @@ export function createTimetableRepository(db: NodePgDatabase) {
         return changed(tx, actorId);
       });
     },
-    async listShared(actorId: string): Promise<Friend[]> {
+    /** Others' timetables are visible only to a student with at least one class this semester.
+     * RLS enforces the same rule; this check returns a clear state instead of empty rows. */
+    async listShared(actorId: string): Promise<SharedFriends> {
       return asActor(actorId, async (tx, actor) => {
         if (!shared(actor)) throw new TimetableError("access");
+        const [own] = await tx.select({ classes: timetableOwners.classes }).from(timetableOwners).where(eq(timetableOwners.memberId, actorId));
+        if (!own || own.classes < 1) return { locked: true };
         // Also filter with owner connections that bypass RLS. No admin write override.
         const people = (await tx.select().from(members).where(and(eq(members.status, "approved"), eq(members.policyVersion, POLICY_VERSION)))).filter(shared);
-        if (!people.length) return [];
+        if (!people.length) return { locked: false, friends: [] };
         const ids = people.map(p => p.id);
         const current = await currentTerm(tx);
         const terms = await tx.select().from(studentTimetables).where(inArray(studentTimetables.memberId, ids));
         const entries = await tx.select().from(timetableEntries).where(inArray(timetableEntries.memberId, ids));
-        return people.map(p => { const t = isVerified(p, current) ? terms.find(t => t.memberId === p.id) : undefined; return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id), current) : null); });
+        return { locked: false, friends: people.map(p => { const t = terms.find(t => t.memberId === p.id); return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id), current) : null); }) };
       });
     },
   };

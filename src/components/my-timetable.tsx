@@ -1,8 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, CalendarDays, AlertTriangle } from "lucide-react";
-import Link from "next/link";
-import type { VerificationStatus } from "@/db/verification-repository";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { FriendProfile } from "./friend-profile";
 import type { ClassSession, Day, Friend } from "@/lib/types";
@@ -15,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dial
 
 type Draft = Omit<ClassSession, "color"> & { allowOverlap: boolean };
 const blank = (): Draft => ({ id: "", name: "", code: "", section: "", room: "", day: 1, start: "09:00", end: "10:00", allowOverlap: false });
-export function MyTimetable({ friend, sample, verification = "off" }: { friend: Friend; sample: boolean; verification?: VerificationStatus["state"] }) {
+export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolean }) {
   const { profile } = usePersonalPreview();
   const [current, setCurrent] = useState(friend);
   const [mode, setMode] = useState<"class" | "term" | null>(null);
@@ -27,20 +25,19 @@ export function MyTimetable({ friend, sample, verification = "off" }: { friend: 
   const [pending, transition] = useTransition();
   const revision = current.timetable?.revision ?? 0;
   const ready = sample || current.timetable?.storageReady !== false;
-  const locked = verification !== "off" && verification !== "approved";
   const overlaps = current.sessions.filter(s => s.id !== draft.id && conflicts(s, draft));
   const editing = (s?: ClassSession) => { setDraft(s ? { id: s.id, name: s.name, code: s.code, section: s.section, room: s.room, day: s.day, start: s.start, end: s.end, allowOverlap: false } : blank()); setError(""); setDeleting(false); setMode("class"); };
   function apply(result: TimetableResult, message: string) {
     if (result.error || !result.snapshot) { setError(result.error || "No changes were saved. Try again."); return; }
     const s = result.snapshot;
-    setCurrent(previous => ({ ...previous, semester: s.semester, sessions: s.sessions, published: true, timetable: { revision: s.revision, updatedAt: s.updatedAt, storageReady: true } }));
+    setCurrent(previous => ({ ...previous, semester: s.semester, sessions: s.sessions, published: true, timetable: { ...previous.timetable, revision: s.revision, updatedAt: s.updatedAt, storageReady: true, semesterFixed: s.semesterFixed } }));
     setMode(null); setNotice(sample ? `${message} Changes reset on reload.` : message);
   }
   function run(task: () => Promise<TimetableResult>, message: string) {
     setError(""); transition(async () => { try { apply(await task(), message); } catch { setError("The request did not complete. Check your connection and try again."); } });
   }
   function preview(sessions = current.sessions, semester = current.semester!): TimetableResult {
-    return { error: "", snapshot: { semester, sessions, revision: revision + 1, updatedAt: new Date().toISOString() } };
+    return { error: "", snapshot: { semester, sessions, revision: revision + 1, updatedAt: new Date().toISOString(), semesterFixed: current.timetable?.semesterFixed ?? false } };
   }
   function saveClass(e: React.FormEvent) {
     e.preventDefault();
@@ -80,12 +77,12 @@ export function MyTimetable({ friend, sample, verification = "off" }: { friend: 
   const view = { ...current, ...(sample ? { ...profile, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
   return <main id="main" className="main-container timetable-manager">
     {!ready && <div className="form-error" role="status"><strong>Saving classes is unavailable.</strong></div>}
-    {locked && <p className="form-notice" role="status">{verification === "pending" ? "Your timetable is waiting for review and is hidden from others." : <>Your timetable is hidden until this semester&apos;s PDF is approved. <Link href="/verify">Upload it now</Link></>}</p>}
+    {!current.sessions.length && <p className="form-notice" role="status">Add at least one class to this semester to see your friends&apos; timetables.</p>}
     {notice && <p className="form-notice" role="status">{notice}</p>}
-    <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready && !locked ? editing : undefined} controls={<div className="timetable-tools">
-      {verification === "off" && <Button variant="outline" disabled={!ready} onClick={() => { setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>}
-      <Button disabled={!ready || locked || !current.semester} onClick={() => editing()}><Plus size={16} />Add class</Button>
-      <TimetableImport disabled={!ready || locked || !current.semester} existing={current.sessions} onSave={importClasses} />
+    <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
+      {!current.timetable?.semesterFixed && <Button variant="outline" disabled={!ready} onClick={() => { setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>}
+      <Button disabled={!ready || !current.semester} onClick={() => editing()}><Plus size={16} />Add class</Button>
+      <TimetableImport disabled={!ready || !current.semester} existing={current.sessions} onSave={importClasses} />
     </div>} />
     {current.timetable?.updatedAt && <p className="help timetable-updated">{sample ? "Preview changed" : "Last saved"} <time dateTime={current.timetable.updatedAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(current.timetable.updatedAt))}</time> · Bangkok time</p>}
     <Dialog open={mode !== null} onOpenChange={open => { if (!open && !pending) setMode(null); }}>

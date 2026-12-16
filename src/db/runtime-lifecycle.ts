@@ -21,7 +21,7 @@ export function registerRuntimeLifecycle() {
           // The runtime cannot read the migration ledger. Operator preflight
           // verifies it; startup independently requires usable, forced-RLS
           // timetable relations before admitting traffic.
-          const timetable = (await c.query("SELECT count(*)=4 AND bool_and(cl.relrowsecurity AND cl.relforcerowsecurity AND cl.relowner<>current_user::regrole AND has_table_privilege(current_user,cl.oid,'SELECT') AND has_table_privilege(current_user,cl.oid,'INSERT') AND NOT has_table_privilege(current_user,cl.oid,'TRUNCATE')) AS ready FROM pg_class cl JOIN pg_namespace n ON n.oid=cl.relnamespace WHERE n.nspname='public' AND cl.relname IN('student_timetables','timetable_entries','terms','timetable_submissions') AND cl.relkind='r'")).rows[0];
+          const timetable = (await c.query("SELECT count(*)=5 AND bool_and(cl.relrowsecurity AND cl.relowner<>current_user::regrole AND has_table_privilege(current_user,cl.oid,'SELECT') AND NOT has_table_privilege(current_user,cl.oid,'TRUNCATE') AND CASE WHEN cl.relname='timetable_owners' THEN NOT has_table_privilege(current_user,cl.oid,'INSERT,UPDATE,DELETE') ELSE cl.relforcerowsecurity AND has_table_privilege(current_user,cl.oid,'INSERT') END) AS ready FROM pg_class cl JOIN pg_namespace n ON n.oid=cl.relnamespace WHERE n.nspname='public' AND cl.relname IN('student_timetables','timetable_entries','timetable_owners','terms','timetable_submissions') AND cl.relkind='r'")).rows[0];
           if (!timetable?.ready) throw new Error("DATABASE_TIMETABLE_SCHEMA_UNREADY");
         } finally { await c.query("ROLLBACK"); }
       } finally { c.release(); }

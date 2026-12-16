@@ -4,7 +4,7 @@ import { MemberAccessForm } from "@/components/member-account";
 import { isUiPreviewEnabled } from "@/lib/preview";
 import { requireAdmin } from "@/lib/auth/access";
 import { getMemberRepository } from "@/db";
-import { AdminNav } from "@/components/verification-admin";
+import { AdminNav } from "@/components/semester-admin";
 export const metadata: Metadata = { title: "Account access" };
 export default async function Page() {
   if (isUiPreviewEnabled()) return <AccessManagement />;
