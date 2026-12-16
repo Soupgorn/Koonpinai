@@ -11,6 +11,8 @@ export interface ClassSession {
   color: number;
 }
 export interface Semester {
+  /** Set when the dates come from the central semester. */
+  key?: string;
   name: string;
   start: string;
   end: string;

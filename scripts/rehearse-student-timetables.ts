@@ -19,7 +19,7 @@ export async function rehearseStudentTimetables(owner: Pool, runtime: Pool, root
   const checks: string[] = [];
   const files = migrationFiles();
   const migration = files[2];
-  assert.equal(files.length, 3);
+  assert.equal(files.length, 4);
   const accountState = async () => (await owner.query("select md5(coalesce(jsonb_agg(to_jsonb(m) order by id)::text,'[]')) as digest from public.members m")).rows[0].digest;
   const original = await accountState();
   const c = await owner.connect();
@@ -41,6 +41,7 @@ export async function rehearseStudentTimetables(owner: Pool, runtime: Pool, root
     assert.equal(ledger.length, 3); assert.equal(ledger[2].hash, migration.hash);
     assert.equal(await accountState(), original);
     checks.push("Reviewed runner applies only new 0002 and is idempotent with exact ledger checksum");
+    assert.equal(await executeReviewedMigrations(c, "0003"), 1);
   } finally { c.release(); }
 
   const security = (await owner.query("SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class WHERE oid IN ('public.student_timetables'::regclass,'public.timetable_entries'::regclass)")).rows;
@@ -99,7 +100,7 @@ export async function rehearseStudentTimetables(owner: Pool, runtime: Pool, root
     try {
       await assert.rejects(rollbackTest.query(readFileSync("operations/student-timetables.rollback.PROPOSED.sql", "utf8")));
       await rollbackTest.query("ROLLBACK");
-      assert.equal((await readLedger(rollbackTest)).length, 3);
+      assert.equal((await readLedger(rollbackTest)).length, 4);
       assert.ok((await repo.getOwn(ids[0]))?.sessions.some(s => s.id === first.id));
     } finally { await rollbackTest.query("ROLLBACK"); rollbackTest.release(); }
     checks.push("Exact rollback refuses populated tables and leaves ledger/classes unchanged");
@@ -133,11 +134,14 @@ export async function rehearseStudentTimetables(owner: Pool, runtime: Pool, root
   checks.push("Exact synthetic identity cleanup cascades timetable rows and preserves pre-existing control digest");
   const recovery = await owner.connect();
   try {
+    // The 0002 rollback predates the central semester: remove 0003 first.
+    await recovery.query("DROP TABLE public.academic_term, public.term_source");
+    await recovery.query("DELETE FROM drizzle.__drizzle_migrations WHERE hash=$1", [files[3].hash]);
     await recovery.query(readFileSync("operations/student-timetables.rollback.PROPOSED.sql", "utf8"));
     assert.equal((await readLedger(recovery)).length, 2);
     assert.equal((await recovery.query("select to_regclass('public.student_timetables') is null as absent")).rows[0].absent, true);
     assert.equal(await accountState(), beforeRecords);
-    assert.equal(await executeReviewedMigrations(recovery, "0002"), 1);
+    assert.equal(await executeReviewedMigrations(recovery, "0003"), 2);
   } finally { recovery.release(); }
   checks.push("Exact guarded empty-table rollback removes only new objects/ledger row; accounts preserved and reapply succeeds");
   return { status: "PASS", checks, count: checks.length, migrationHash: migration.hash, productionConnected: false };

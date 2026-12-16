@@ -1,6 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { members, studentTimetables, timetableEntries } from "./schema";
+import { readActiveTerm } from "./term-repository";
+import type { ActiveTerm } from "../lib/term/model";
 import { POLICY_VERSION, type Member } from "../lib/auth/domain";
 import { conflicts, courseColor, deleteInput, entryInput, termInput, TimetableError, type TimetableSnapshot } from "../lib/timetable/model";
 import type { Day, Friend } from "../lib/types";
@@ -15,9 +17,10 @@ const snapshot = (term: Term, entries: Entry[]): TimetableSnapshot => ({
   revision: term.revision, updatedAt: term.updatedAt.toISOString(),
   sessions: entries.map(e => ({ id: e.id, name: e.courseName, code: e.courseCode, section: e.section, day: e.day as Day, start: e.start.slice(0, 5), end: e.end.slice(0, 5), room: e.room, color: courseColor(e.courseCode, e.courseName) })),
 });
-export function projectStudent(member: Member, timetable: TimetableSnapshot | null, storageReady = true): Friend {
+const semesterOf = ({ key, name, start, end }: ActiveTerm) => ({ key, name, start, end });
+export function projectStudent(member: Member, timetable: TimetableSnapshot | null, storageReady = true, term: ActiveTerm | null = null): Friend {
   return { id: member.id, nickname: member.nickname, thaiName: member.thaiName, department: member.department, initials: member.nickname[0]?.toUpperCase() || "?", avatar: 0,
-    semester: timetable?.semester ?? null, sessions: timetable?.sessions ?? [], published: timetable !== null,
+    semester: term ? semesterOf(term) : timetable?.semester ?? null, sessions: timetable?.sessions ?? [], published: timetable !== null,
     timetable: { revision: timetable?.revision ?? 0, updatedAt: timetable?.updatedAt ?? null, storageReady } };
 }
 
@@ -36,7 +39,9 @@ export function createTimetableRepository(db: NodePgDatabase) {
   async function load(tx: Tx, actorId: string) {
     const [term] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId));
     if (!term) return null;
-    return snapshot(term, await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)).orderBy(timetableEntries.day, timetableEntries.start, timetableEntries.id));
+    const active = await readActiveTerm(tx);
+    const own = snapshot(term, await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)).orderBy(timetableEntries.day, timetableEntries.start, timetableEntries.id));
+    return active ? { ...own, semester: semesterOf(active) } : own;
   }
   async function lock(tx: Tx, actorId: string, revision: number) {
     const [term] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, actorId)).for("update");
@@ -65,6 +70,13 @@ export function createTimetableRepository(db: NodePgDatabase) {
     async saveEntry(actorId: string, input: unknown) {
       const data = entryInput.parse(input);
       return asActor(actorId, async tx => {
+        // Shared with other saves, exclusive against a semester rollover.
+        await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtext('koonpinai.term'))`);
+        const active = await readActiveTerm(tx);
+        if (active) {
+          if (data.term !== active.key) throw new TimetableError("conflict");
+          if (data.revision === 0 && !data.id) await tx.insert(studentTimetables).values({ memberId: actorId, name: active.name, startDate: active.start, endDate: active.end }).onConflictDoNothing();
+        }
         await lock(tx, actorId, data.revision);
         const entries = await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId));
         if (data.id && !entries.some(e => e.id === data.id)) throw new TimetableError("missing");
@@ -96,7 +108,8 @@ export function createTimetableRepository(db: NodePgDatabase) {
         const ids = people.map(p => p.id);
         const terms = await tx.select().from(studentTimetables).where(inArray(studentTimetables.memberId, ids));
         const entries = await tx.select().from(timetableEntries).where(inArray(timetableEntries.memberId, ids));
-        return people.map(p => { const t = terms.find(t => t.memberId === p.id); return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id)) : null); });
+        const active = await readActiveTerm(tx);
+        return people.map(p => { const t = terms.find(t => t.memberId === p.id); return projectStudent(p, t ? snapshot(t, entries.filter(e => e.memberId === p.id)) : null, true, active); });
       });
     },
   };

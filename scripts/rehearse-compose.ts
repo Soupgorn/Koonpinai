@@ -88,9 +88,9 @@ async function main(){
   await probe(p,'mark');await tools(p,['bootstrap','--config=/run/operator/bootstrap.json','--approve-target=koonpinai']);
  }
  progress('migrations and restricted account/timetable canaries');
- await tools(source,['migrate','--config=/run/operator/migration.json','--approve-target=koonpinai','--approve-through=0002']);await tools(source,['access','--config=/run/operator/admin.json','--approve-target=koonpinai']);
+ await tools(source,['migrate','--config=/run/operator/migration.json','--approve-target=koonpinai','--approve-through=0003']);await tools(source,['access','--config=/run/operator/admin.json','--approve-target=koonpinai']);
  const exercise=JSON.parse((await probe(source,'exercise')).stdout);assert.equal(exercise.status,'PASS');checks.push(...exercise.checks);
- const before=JSON.parse((await probe(source,'inspect')).stdout).projection;assert.equal(before.ledger.length,3);
+ const before=JSON.parse((await probe(source,'inspect')).stdout).projection;assert.equal(before.ledger.length,4);
  progress('encrypted backup and independent restore');
  const archive=JSON.parse((await tools(source,['backup','--config=/run/operator/admin.json','--reason=isolated'])).stdout);assert.equal(archive.status,'PASS');const archiveId=archive.backup.split('/').pop();assert.match(archiveId,/^[0-9TZ-]+-[a-f0-9]{8}$/);
  await tools(source,['verify','--config=/run/operator/admin.json','--backup=/backups/'+archiveId]);const retention=JSON.parse((await tools(source,['retention','--config=/run/operator/admin.json','--daily=7','--weekly=4','--monthly=3'])).stdout);assert.equal(retention.deletionExecuted,false);assert.ok(retention.keep.includes(archiveId));

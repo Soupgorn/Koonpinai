@@ -15,6 +15,7 @@ export const entryInput = z.object({
   code: optional(64), section: optional(24), room: optional(160),
   day: z.number().int().min(0).max(6), start: clock, end: clock,
   revision: z.number().int().min(0),
+  term: z.string().max(10).optional(),
   allowOverlap: z.boolean().default(false),
 }).strict().refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time. Split overnight classes into separate days." });
 export const deleteInput = z.object({ id: z.uuid(), revision: z.number().int().min(0) }).strict();

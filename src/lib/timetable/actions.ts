@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireMember } from "../auth/access";
-import { getTimetableRepository } from "@/db";
+import { getTermRepository, getTimetableRepository } from "@/db";
 import { timetableMessage, type TimetableResult } from "./model";
 
 // No owner/member ID is accepted from the browser. Auth.js validates the JWT
@@ -17,6 +17,8 @@ export async function saveTimetableTerm(input: unknown): Promise<TimetableResult
 export async function saveTimetableEntry(input: unknown): Promise<TimetableResult> {
   const actor = await requireMember();
   try {
+    const adding = !(input as { id?: unknown } | null)?.id;
+    if (adding && !await getTermRepository().getActive()) return { error: "Waiting for an admin to set the semester." };
     const snapshot = await getTimetableRepository().saveEntry(actor.id, input);
     revalidatePath("/", "layout");
     return { error: "", snapshot };
