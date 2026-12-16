@@ -27,3 +27,6 @@ export const editInput = z.object({
 export function pendingTerms(detected: DetectedTerm[], active: ActiveTerm | null, today: string) {
   return detected.filter(t => active ? t.key !== active.key && t.start > active.start : t.end >= today);
 }
+
+export const bangkokDate = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(now);
+export const termStillRunning = (active: ActiveTerm, now: Date) => bangkokDate(now) <= active.end;

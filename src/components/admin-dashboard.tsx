@@ -21,9 +21,11 @@ export function DemoNotice() {
 export function AdminDashboard({
   initialFriends,
   sample = false,
+  term,
 }: {
   initialFriends: Friend[];
   sample?: boolean;
+  term?: React.ReactNode;
 }) {
   return (
     <main id="main" className="main-container admin-page">
@@ -54,6 +56,7 @@ export function AdminDashboard({
         </p>
       )}
 
+      {term}
       <section aria-label="Approved member timetables">
         <div className="section-heading">
           <div>
