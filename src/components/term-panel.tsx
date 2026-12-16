@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { pendingTerms, type ActiveTerm, type DetectedTerm } from "@/lib/term/model";
+import { pendingTerms, suggestedTerm, termName, type ActiveTerm, type DetectedTerm } from "@/lib/term/model";
 import type { TermSource } from "@/db/term-repository";
 import type { TermActionResult } from "@/lib/term/actions";
 import { Button } from "./ui/button";
@@ -15,16 +15,17 @@ export type TermActions = {
 };
 type Draft = { year: number; number: number; name: string; start: string; end: string };
 const when = (iso: string | null) => iso ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "never";
-const draftOf = (t: DetectedTerm | undefined, today: string): Draft => {
-  const [year, number] = t ? t.key.split("/").map(Number) : [Number(today.slice(0, 4)) + 543, 1];
-  return { year, number, name: t?.name ?? "", start: t?.start ?? "", end: t?.end ?? "" };
+const draftOf = (t: DetectedTerm): Draft => {
+  const [year, number] = t.key.split("/").map(Number);
+  return { year, number, name: t.name, start: t.start, end: t.end };
 };
+const blankDraft = (active: ActiveTerm | null, today: string): Draft => ({ ...suggestedTerm(active, today), name: "", start: "", end: "" });
 
 export function TermPanel({ active, source, impact, today, sample = false, actions }: {
   active: ActiveTerm | null; source: TermSource; impact: Impact; today: string; sample?: boolean; actions?: TermActions;
 }) {
   const [mode, setMode] = useState<"start" | "edit" | null>(null);
-  const [draft, setDraft] = useState<Draft>(() => draftOf(undefined, today));
+  const [draft, setDraft] = useState<Draft>(() => blankDraft(active, today));
   const [counts, setCounts] = useState(impact);
   const [error, setError] = useState("");
   const [pending, transition] = useTransition();
@@ -45,16 +46,20 @@ export function TermPanel({ active, source, impact, today, sample = false, actio
   }
   function open(next: "start" | "edit") {
     setError("");
-    setDraft(next === "edit" && active ? draftOf(active, today) : draftOf(waiting[0], today));
+    setDraft(next === "edit" && active ? draftOf(active) : waiting[0] ? draftOf(waiting[0]) : blankDraft(active, today));
     setMode(next);
     if (next === "start" && active) transition(async () => { try { setCounts(await actions!.preview()); } catch { setError("Couldn’t count the classes. Reload and try again."); } });
+  }
+  function renumber(year: number, number: number) {
+    const automatic = draft.name === termName(draft.year, draft.number as 1 | 2 | 3);
+    setDraft({ ...draft, year, number, name: automatic ? termName(year, number as 1 | 2 | 3) : draft.name });
   }
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const expectedRevision = active?.revision ?? 0;
     const { start, end } = draft;
     run(() => mode === "edit"
-      ? actions!.edit({ name: draft.name, start, end, expectedRevision })
+      ? actions!.edit({ name: draft.name, year: draft.year, number: draft.number, start, end, expectedRevision })
       : actions!.start({ year: draft.year, number: draft.number, start, end, expectedRevision }));
   }
 
@@ -85,13 +90,11 @@ export function TermPanel({ active, source, impact, today, sample = false, actio
           <fieldset disabled={pending}>
             {mode === "edit"
               ? <label className="field"><span>Semester name</span><input required maxLength={100} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
-              : <>
-                {waiting.length > 1 && <label className="field"><span>From the OIA page</span><select onChange={e => setDraft(draftOf(waiting.find(t => t.key === e.target.value), today))}>{waiting.map(t => <option key={t.key} value={t.key}>{t.name}</option>)}</select></label>}
-                <div className="timetable-form-pair">
-                  <label className="field"><span>Academic year (B.E.)</span><input type="number" required min={2500} max={2700} value={draft.year} onChange={e => setDraft({ ...draft, year: Number(e.target.value) })} /></label>
-                  <label className="field"><span>Term</span><select value={draft.number} onChange={e => setDraft({ ...draft, number: Number(e.target.value) })}><option value={1}>1</option><option value={2}>2</option><option value={3}>Summer</option></select></label>
-                </div>
-              </>}
+              : waiting.length > 1 && <label className="field"><span>From the OIA page</span><select onChange={e => setDraft(draftOf(waiting.find(t => t.key === e.target.value)!))}>{waiting.map(t => <option key={t.key} value={t.key}>{t.name}</option>)}</select></label>}
+            <div className="timetable-form-pair">
+              <label className="field"><span>Academic year (B.E.)</span><input type="number" required min={2500} max={2700} value={draft.year} onChange={e => renumber(Number(e.target.value), draft.number)} /></label>
+              <label className="field"><span>Term</span><select value={draft.number} onChange={e => renumber(draft.year, Number(e.target.value))}><option value={1}>1</option><option value={2}>2</option><option value={3}>Summer</option></select></label>
+            </div>
             <div className="timetable-form-pair">
               <label className="field"><span>Start date</span><input type="date" required value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></label>
               <label className="field"><span>End date</span><input type="date" required min={draft.start} value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value })} /></label>

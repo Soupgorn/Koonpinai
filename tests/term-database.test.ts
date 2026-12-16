@@ -58,10 +58,13 @@ test("central semester and rollover on a real database", { skip: !url && "TERM_T
     await assert.rejects(terms.editTerm(member, { name: "x", start: first.start, end: first.end, expectedRevision: 1 }), /access/);
     const edited = await terms.editTerm(admin, { name: "Semester 1 / 2569", start: first.start, end: "2026-11-14", expectedRevision: 1 });
     assert.equal(edited.key, "2569/1");
+    const same = { name: edited.name, start: edited.start, end: edited.end };
+    assert.equal((await terms.editTerm(admin, { ...same, year: 2569, number: 2, expectedRevision: 2 })).key, "2569/2");
+    assert.equal((await terms.editTerm(admin, { ...same, year: 2569, number: 1, expectedRevision: 3 })).key, "2569/1");
     assert.equal(await count("timetable_entries"), 4);
     assert.deepEqual(await terms.rolloverImpact(admin), { members: 4, classes: 4 });
 
-    const second = { year: 2569, number: 2, start: "2026-11-30", end: "2027-04-03", expectedRevision: 2 };
+    const second = { year: 2569, number: 2, start: "2026-11-30", end: "2027-04-03", expectedRevision: 4 };
     await assert.rejects(terms.startTerm(admin, { ...second, number: 1 }), /conflict/);
     await assert.rejects(terms.startTerm(admin, { ...second, start: "2026-06-01" }), /conflict/);
     assert.equal(await count("timetable_entries"), 4);

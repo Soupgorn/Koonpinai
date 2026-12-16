@@ -48,3 +48,6 @@ export function timetableMessage(error: unknown) {
   }[error.code];
   return "Your timetable could not be saved. Check your connection and try again. If storage is not enabled yet, contact the administrator.";
 }
+
+/** Only the central semester carries a key; a student's own old dates don't count. */
+export const canAddClass = (semester: Semester | null) => !!semester?.key;

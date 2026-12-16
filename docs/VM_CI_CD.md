@@ -18,7 +18,7 @@ Use the detailed provisioning and recovery instructions in [SELF_HOSTED_POSTGRES
    "${compose[@]}" --profile operations build web tools
    "${compose[@]}" up -d --wait postgres
    "${compose[@]}" --profile operations run --rm --no-deps tools bootstrap --config=/run/operator/admin.json --approve-target=koonpinai
-   "${compose[@]}" --profile operations run --rm --no-deps tools migrate --config=/run/operator/migration.json --approve-target=koonpinai --approve-through=0002
+   "${compose[@]}" --profile operations run --rm --no-deps tools migrate --config=/run/operator/migration.json --approve-target=koonpinai --approve-through=0003
    "${compose[@]}" --profile operations run --rm --no-deps tools access --config=/run/operator/admin.json --approve-target=koonpinai
    "${compose[@]}" --profile operations run --rm --no-deps tools check-migrations --config=/run/operator/migration.json
    ```
@@ -29,4 +29,11 @@ Use the detailed provisioning and recovery instructions in [SELF_HOSTED_POSTGRES
 
 ## Upgrading an existing database to the central semester (migration 0003)
 
-Needs separate approval. In order: back up; build the images; `tools migrate --approve-through=0003`; `tools access`; run `./scripts/deploy-vm.sh`; then an admin opens `/admin` and sets the first semester (this deletes no classes).
+Needs separate approval. In order:
+
+1. Back up.
+2. `git pull --ff-only origin main`, then build the images from that checkout.
+3. `tools migrate --approve-through=0003`, then `tools access`.
+4. Run `./scripts/deploy-vm.sh`.
+5. Point `KOONPINAI_TOOLS_IMAGE` in `/etc/koonpinai/compose-paths.conf` at the new tools image and run one backup. An older image rejects the new tables, so the nightly backup would fail.
+6. An admin opens `/admin` and sets the first semester (this deletes no classes).

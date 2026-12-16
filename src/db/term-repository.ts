@@ -62,7 +62,8 @@ export function createTermRepository(db: NodePgDatabase) {
         const current = await readActiveTerm(tx);
         if (!current) throw new TimetableError("missing");
         if (current.revision !== data.expectedRevision) throw new TimetableError("conflict");
-        await tx.update(academicTerm).set({ name: data.name, startDate: data.start, endDate: data.end, revision: current.revision + 1, updatedAt: new Date() }).where(eq(academicTerm.id, 1));
+        const key = data.year && data.number ? termKey(data.year, data.number) : current.key;
+        await tx.update(academicTerm).set({ termKey: key, name: data.name, startDate: data.start, endDate: data.end, revision: current.revision + 1, updatedAt: new Date() }).where(eq(academicTerm.id, 1));
         return (await readActiveTerm(tx))!;
       });
     },

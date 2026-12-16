@@ -5,7 +5,7 @@ import { usePersonalPreview } from "./personal-preview-provider";
 import { FriendProfile } from "./friend-profile";
 import type { ClassSession, Day, Friend } from "@/lib/types";
 import { DAYS, WEEK_DAYS } from "@/lib/schedule";
-import { conflicts, courseColor, entryInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
+import { canAddClass, conflicts, courseColor, entryInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
 import { deleteTimetableEntry, saveTimetableEntry } from "@/lib/timetable/actions";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
@@ -53,9 +53,10 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
   const view = { ...current, ...(sample ? { ...profile, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
   return <main id="main" className="main-container timetable-manager">
     {!ready && <div className="form-error" role="status"><strong>Saving classes is unavailable.</strong></div>}
+    {ready && !canAddClass(current.semester) && <p className="form-notice" role="status">Waiting for an admin to set the semester.</p>}
     {notice && <p className="form-notice" role="status">{notice}</p>}
     <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
-      <Button disabled={!ready || !current.semester} onClick={() => editing()}><Plus size={16} />Add class</Button>
+      <Button disabled={!ready || !canAddClass(current.semester)} onClick={() => editing()}><Plus size={16} />Add class</Button>
     </div>} />
     {current.timetable?.updatedAt && <p className="help timetable-updated">{sample ? "Preview changed" : "Last saved"} <time dateTime={current.timetable.updatedAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(current.timetable.updatedAt))}</time> · Bangkok time</p>}
     <Dialog open={mode !== null} onOpenChange={open => { if (!open && !pending) setMode(null); }}>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { randomUUID } from "node:crypto";
-import { entryInput, termInput, conflicts, courseColor } from "../src/lib/timetable/model";
+import { canAddClass, entryInput, termInput, conflicts, courseColor } from "../src/lib/timetable/model";
 import { getAvailability, placeOverlaps } from "../src/lib/schedule";
 import type { Friend } from "../src/lib/types";
 import { WeeklyTimetable } from "../src/components/weekly-timetable";
@@ -57,4 +57,9 @@ test("central semester applies to a student without classes; none set says to wa
   assert.equal(getAvailability(friend, new Date("2026-12-16T03:00:00Z")).kind, "no-schedule");
   const html = renderToStaticMarkup(createElement(ClockProvider, null, createElement(WeeklyTimetable, { friend: projectStudent(member, null), personal: true })));
   assert.match(html, /Waiting for an admin to set the semester/);
+});
+test("classes can be added only once the central semester is set", () => {
+  assert.equal(canAddClass({ name: "Own", start: "2026-06-01", end: "2026-10-01" }), false);
+  assert.equal(canAddClass(null), false);
+  assert.equal(canAddClass({ key: "2569/2", name: "S", start: "2026-11-30", end: "2027-04-03" }), true);
 });
