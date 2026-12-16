@@ -14,3 +14,7 @@
 4. Deploy the image and update `artifactSha256` in the runtime manifest.
 
 The sharing policy version changed to `2026-12-16-student-v4`, so every user must acknowledge it again. The previous image refuses to show timetables to people who accepted the new version, so a rollback needs them to acknowledge again.
+
+## Suggested semester dates
+
+The web app reads <https://oia.kmitl.ac.th/incoming-programs/> about 10 seconds after start and then daily, and pre-fills "Open a new semester" with the next unfinished term it lists. It never opens a semester or deletes anything by itself; the administrator checks the dates (they can be edited), ticks the confirmation and submits. The result is kept in memory only. The page is written for exchange students and lists no summer term, so type those in. No migration is needed.

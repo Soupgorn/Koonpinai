@@ -6,6 +6,7 @@ import type { PendingSubmission } from "@/db/verification-repository";
 import { decideSubmission, openSemester } from "@/lib/verification/actions";
 import { DAYS } from "@/lib/schedule";
 import type { Day } from "@/lib/types";
+import type { DetectedTerm } from "@/lib/term/model";
 import { Button } from "./ui/button";
 
 export function AdminNav({ current }: { current: string }) {
@@ -34,12 +35,14 @@ export function SubmissionCard({ submission: s }: { submission: PendingSubmissio
     {state.error && <p className="form-error" role="alert">{state.error}</p>}
   </section>;
 }
-export function OpenSemesterForm() {
+export function OpenSemesterForm({ suggestion, sourceError, checkedAt }: { suggestion: DetectedTerm | null; sourceError: boolean; checkedAt: string | null }) {
   const [state, action, busy] = useActionState(openSemester, { error: "" });
   return <form action={action} className="review-card timetable-editor-form">
     <h2>Open a new semester</h2>
-    <label className="field"><span>Semester name</span><input name="name" required maxLength={100} placeholder="Semester 2 / 2569" /></label>
-    <div className="timetable-form-pair"><label className="field"><span>Start date</span><input name="start" type="date" required /></label><label className="field"><span>End date</span><input name="end" type="date" required /></label></div>
+    {suggestion && <p className="form-notice">The KMITL OIA page lists {suggestion.name}. Check the dates before opening it.</p>}
+    {sourceError && <p className="form-error" role="status">Couldn’t read the KMITL OIA page{checkedAt ? `. Showing what it said on ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium" }).format(new Date(checkedAt))}` : ""}.</p>}
+    <label className="field"><span>Semester name</span><input name="name" required maxLength={100} defaultValue={suggestion?.name} placeholder="Semester 2 / 2569" /></label>
+    <div className="timetable-form-pair"><label className="field"><span>Start date</span><input name="start" type="date" required defaultValue={suggestion?.start} /></label><label className="field"><span>End date</span><input name="end" type="date" required defaultValue={suggestion?.end} /></label></div>
     <label><input type="checkbox" name="confirmed" required /> Permanently delete all current timetables and uploads. Everyone, including approved students, must upload again.</label>
     {state.error && <p className="form-error" role="alert">{state.error}</p>}
     {state.success && <p className="form-notice" role="status">{state.success}</p>}
