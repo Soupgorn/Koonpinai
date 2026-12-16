@@ -24,12 +24,12 @@ export async function auditDatabase(client: PoolClient) {
     ).rows[0];
     const tables = (
       await client.query(
-        "SELECT n.nspname AS schema,c.relname AS name,pg_get_userbyid(c.relowner) AS owner,c.relrowsecurity AS rls,c.relforcerowsecurity AS force_rls FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND ((n.nspname='public' AND c.relname IN ('members','application_sessions','student_timetables','timetable_entries','application_settings','timetable_sync')) OR (n.nspname='drizzle' AND c.relname='__drizzle_migrations')) ORDER BY 1,2",
+        "SELECT n.nspname AS schema,c.relname AS name,pg_get_userbyid(c.relowner) AS owner,c.relrowsecurity AS rls,c.relforcerowsecurity AS force_rls FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND ((n.nspname='public' AND c.relname IN ('members','application_sessions','student_timetables','timetable_entries','academic_term','term_source','application_settings','timetable_sync')) OR (n.nspname='drizzle' AND c.relname='__drizzle_migrations')) ORDER BY 1,2",
       )
     ).rows;
     const columns = (
       await client.query(
-        "SELECT table_schema,table_name,column_name,data_type,udt_name,is_nullable,column_default FROM information_schema.columns WHERE (table_schema='public' AND table_name IN ('members','application_sessions','student_timetables','timetable_entries','application_settings','timetable_sync')) OR (table_schema='drizzle' AND table_name='__drizzle_migrations') ORDER BY table_schema,table_name,ordinal_position",
+        "SELECT table_schema,table_name,column_name,data_type,udt_name,is_nullable,column_default FROM information_schema.columns WHERE (table_schema='public' AND table_name IN ('members','application_sessions','student_timetables','timetable_entries','academic_term','term_source','application_settings','timetable_sync')) OR (table_schema='drizzle' AND table_name='__drizzle_migrations') ORDER BY table_schema,table_name,ordinal_position",
       )
     ).rows;
     const enums = (
@@ -39,17 +39,17 @@ export async function auditDatabase(client: PoolClient) {
     ).rows;
     const constraints = (
       await client.query(
-        "SELECT c.conrelid::regclass::text AS table_name,c.conname AS name,c.contype AS type,c.convalidated AS validated,pg_get_constraintdef(c.oid) AS definition FROM pg_constraint c WHERE c.conrelid IN (SELECT cl.oid FROM pg_class cl JOIN pg_namespace n ON n.oid=cl.relnamespace WHERE (n.nspname='public' AND cl.relname IN ('members','application_sessions','student_timetables','timetable_entries','application_settings','timetable_sync')) OR (n.nspname='drizzle' AND cl.relname='__drizzle_migrations')) ORDER BY 1,2",
+        "SELECT c.conrelid::regclass::text AS table_name,c.conname AS name,c.contype AS type,c.convalidated AS validated,pg_get_constraintdef(c.oid) AS definition FROM pg_constraint c WHERE c.conrelid IN (SELECT cl.oid FROM pg_class cl JOIN pg_namespace n ON n.oid=cl.relnamespace WHERE (n.nspname='public' AND cl.relname IN ('members','application_sessions','student_timetables','timetable_entries','academic_term','term_source','application_settings','timetable_sync')) OR (n.nspname='drizzle' AND cl.relname='__drizzle_migrations')) ORDER BY 1,2",
       )
     ).rows;
     const indexes = (
       await client.query(
-        "SELECT schemaname,tablename,indexname,indexdef FROM pg_indexes WHERE (schemaname='public' AND tablename IN ('members','application_sessions','student_timetables','timetable_entries','application_settings','timetable_sync')) OR (schemaname='drizzle' AND tablename='__drizzle_migrations') ORDER BY 1,2,3",
+        "SELECT schemaname,tablename,indexname,indexdef FROM pg_indexes WHERE (schemaname='public' AND tablename IN ('members','application_sessions','student_timetables','timetable_entries','academic_term','term_source','application_settings','timetable_sync')) OR (schemaname='drizzle' AND tablename='__drizzle_migrations') ORDER BY 1,2,3",
       )
     ).rows;
     const policies = (
       await client.query(
-        "SELECT schemaname,tablename,policyname,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename IN ('members','application_sessions','student_timetables','timetable_entries','application_settings','timetable_sync') ORDER BY 1,2,3",
+        "SELECT schemaname,tablename,policyname,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename IN ('members','application_sessions','student_timetables','timetable_entries','academic_term','term_source','application_settings','timetable_sync') ORDER BY 1,2,3",
       )
     ).rows;
     const roles = (
@@ -59,7 +59,7 @@ export async function auditDatabase(client: PoolClient) {
     ).rows;
     const grants = (
       await client.query(
-        "SELECT table_schema,table_name,grantee,privilege_type FROM information_schema.table_privileges WHERE (table_schema='public' AND table_name IN ('members','application_sessions','student_timetables','timetable_entries','application_settings','timetable_sync')) OR (table_schema='drizzle' AND table_name='__drizzle_migrations') ORDER BY 1,2,3,4",
+        "SELECT table_schema,table_name,grantee,privilege_type FROM information_schema.table_privileges WHERE (table_schema='public' AND table_name IN ('members','application_sessions','student_timetables','timetable_entries','academic_term','term_source','application_settings','timetable_sync')) OR (table_schema='drizzle' AND table_name='__drizzle_migrations') ORDER BY 1,2,3,4",
       )
     ).rows;
     const schemaGrants = (

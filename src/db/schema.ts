@@ -11,6 +11,7 @@ import {
   smallint,
   time,
   check,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 export const approvalStatus = pgEnum("approval_status", [
@@ -108,3 +109,26 @@ export const applicationSessions = pgTable(
   },
   (t) => [index("application_sessions_member").on(t.memberId)],
 ).enableRLS();
+
+// One active semester for everyone; only an admin may change it.
+export const academicTerm = pgTable("academic_term", {
+  id: smallint("id").primaryKey().default(1),
+  termKey: text("term_key").notNull(),
+  name: text("name").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  revision: integer("revision").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}, t => [
+  check("academic_term_single", sql`${t.id} = 1`),
+  check("academic_term_dates", sql`${t.startDate} <= ${t.endDate}`),
+  check("academic_term_name", sql`length(btrim(${t.name})) BETWEEN 1 AND 100`),
+]).enableRLS();
+/** What the daily reader last saw. Never drives the active term by itself. */
+export const termSource = pgTable("term_source", {
+  id: smallint("id").primaryKey().default(1),
+  terms: jsonb("terms").$type<{ key: string; name: string; start: string; end: string }[]>().notNull().default([]),
+  attemptedAt: timestamp("attempted_at", { withTimezone: true, mode: "date" }),
+  succeededAt: timestamp("succeeded_at", { withTimezone: true, mode: "date" }),
+  error: text("error"),
+}, t => [check("term_source_single", sql`${t.id} = 1`)]).enableRLS();

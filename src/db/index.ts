@@ -5,6 +5,10 @@ import { createMemberRepository } from "./member-repository";
 import type { MemberRepository } from "../lib/auth/domain";
 import { getRuntimePool, retireLegacyRuntimePool } from "./runtime-pool";
 import { createTimetableRepository } from "./timetable-repository";
+import { createTermRepository } from "./term-repository";
+export function getTermRepository() {
+  return createTermRepository(drizzle(getRuntimePool()));
+}
 export function getTimetableRepository() {
   return createTimetableRepository(drizzle(getRuntimePool()));
 }
