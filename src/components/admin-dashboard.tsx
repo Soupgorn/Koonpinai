@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import type { Friend } from "@/lib/types";
 import { Avatar } from "./shared";
+import { AdminNav } from "./verification-admin";
 
 
 import { Button } from "./ui/button";
@@ -42,12 +43,7 @@ export function AdminDashboard({
           </Link>
         </Button>
       </div>
-      <nav className="admin-subnav" aria-label="Administration">
-        <Link href="/admin" aria-current="page">
-          Timetables
-        </Link>
-        <Link href="/admin/access">Access management</Link>
-      </nav>
+      <AdminNav current="/admin" />
       {sample && (
         <p className="preview-notice">
           Preview only · Sample members
