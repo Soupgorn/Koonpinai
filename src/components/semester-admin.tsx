@@ -53,7 +53,7 @@ export function OpenSemesterForm({ suggestion, stored, running }: { suggestion: 
     {suggestion && <p className="form-notice">The KMITL OIA page lists {suggestion.name}. Check the dates before opening it.</p>}
     {running && <p className="form-error">The current semester has not ended yet.</p>}
     <SemesterFields value={suggestion} />
-    <label><input type="checkbox" name="confirmed" required /> Permanently delete {stored.students} timetable(s) with {stored.classes} class(es). Everyone, including approved students, must add their classes again.</label>
+    <label><input type="checkbox" name="confirmed" required /> Permanently delete {stored.students} timetable(s) with {stored.classes} class(es). Everyone, including students, must add their classes again.</label>
     <Result state={state} />
     <div className="editor-actions"><Button disabled={busy}>{busy ? "Opening…" : "Open semester"}</Button></div>
   </form>;

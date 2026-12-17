@@ -70,7 +70,7 @@ test(
         });
         assert.equal(memberGate((await repository.find(first.id))!), "policy");
         await repository.acknowledgePolicy(first.id, POLICY_VERSION);
-        assert.equal(memberGate((await repository.find(first.id))!), "pending");
+        assert.equal(memberGate((await repository.find(first.id))!), "allowed");
         const second = await repository.login(
           { ...identity, displayName: "Updated Name" },
           randomUUID(),
@@ -78,7 +78,7 @@ test(
         );
         assert.equal(second.id, first.id);
         assert.equal(second.nickname, "Mild");
-        assert.equal(second.status, "pending");
+        assert.equal(second.status, "approved");
         assert.equal((await repository.list()).length, 1);
         await assert.rejects(
           repository.setStatus(first.id, first.id, "approved"),
@@ -104,6 +104,9 @@ test(
           memberGate((await repository.find(first.id))!),
           "suspended",
         );
+        // Accepting the policy again must not lift a suspension.
+        await repository.acknowledgePolicy(first.id, POLICY_VERSION);
+        assert.equal((await repository.find(first.id))!.status, "suspended");
         await assert.rejects(
           repository.setStatus(admin.id, admin.id, "pending"),
         );

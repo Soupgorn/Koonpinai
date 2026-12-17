@@ -1,10 +1,10 @@
 # Timetables and semesters
 
-There is no timetable review and no PDF upload. Accounts are still approved by an administrator (Access management).
+There is no timetable review and no PDF upload. Accounts need no approval: accepting the sharing policy opens the account. Administrators can still suspend an account (Access management).
 
-- Sign-up: profile → sharing policy → approval. Nothing is uploaded.
+- Sign-up: profile → sharing policy. Nothing is uploaded.
 - Students add and edit their own classes at any time during the open semester, by hand or with the PDF import on `/my-timetable`. The PDF is read in the browser and is never uploaded.
-- **Visibility rule:** a student sees other approved members' timetables only while they have at least one class in the open semester. Administrators follow the same rule. Members without classes see "Add your timetable first" instead of a list where everyone looks free.
+- **Visibility rule:** a student sees other members' timetables only while they have at least one class in the open semester. Administrators follow the same rule. Members without classes see "Add your timetable first" instead of a list where everyone looks free.
 - Pending and suspended accounts see no one else's timetable.
 - An administrator opens a new semester on the **Semester** page (`/admin/semester`). That **permanently deletes** every timetable, every class and every older PDF upload. Everyone adds classes again.
 - An administrator can correct the open semester's name or dates without deleting anything (migration 0004). "Check now" re-reads the KMITL OIA page.
@@ -29,7 +29,7 @@ Migration `drizzle/0005_open_timetables.sql`:
 2. Apply the migration with the migration credential: `npm run db:migrate -- --approve-through=0005`. The image fails its health check without it.
 3. Deploy the image and update `artifactSha256` in the runtime manifest.
 
-The sharing policy text changed. The version (`2026-12-16-student-v4`) was not bumped in this change; see the owner decision in the pull request.
+The sharing policy text changed. The version is `2026-12-17-student-v5`, so everyone accepts it again; accounts that were still pending become active when they do.
 
 ## Suggested semester dates
 

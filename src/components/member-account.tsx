@@ -162,7 +162,7 @@ export function MemberPolicy({ member }: { member: MemberView }) {
         <div>
           <Users size={23} />
           <div>
-            <strong>Visible to approved users</strong>
+            <strong>Visible to other KMITL users</strong>
             <p>
               Shared timetable details can include your nickname, programme,
               courses, times, and classroom information.
@@ -184,7 +184,7 @@ export function MemberPolicy({ member }: { member: MemberView }) {
           <div>
             <strong>Your timetable, your changes</strong>
             <p>
-              You add, edit and delete your own classes. Administrators manage account approval; they cannot edit your timetable through the application.
+              You add, edit and delete your own classes. Anyone who signs in with a KMITL account can use Koonpinai. Administrators can suspend accounts; they cannot edit your timetable through the application.
             </p>
           </div>
         </div>
@@ -193,7 +193,7 @@ export function MemberPolicy({ member }: { member: MemberView }) {
           <div>
             <strong>Only the timetable details we need</strong>
             <p>
-              Your profile, semester dates and class entries are stored in Koonpinai. Nobody reviews your timetable and you do not upload a PDF. If you import your timetable file, it is read on your device and is not uploaded. You can see other members’ timetables only while you have at least one class in the current semester. Shared schedules are hidden if your account is pending or suspended, or your acknowledgement is out of date. Your university identity and email are not shown in the directory.
+              Your profile, semester dates and class entries are stored in Koonpinai. Nobody reviews your timetable and you do not upload a PDF. If you import your timetable file, it is read on your device and is not uploaded. You can see other members’ timetables only while you have at least one class in the current semester. Shared schedules are hidden if your account is suspended, or your acknowledgement is out of date. Your university identity and email are not shown in the directory.
             </p>
           </div>
         </div>
@@ -368,8 +368,7 @@ export function MemberAccessForm({
             defaultValue={member.status}
             disabled={self || pending}
           >
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
+            <option value="approved">Active</option>
             <option value="suspended">Suspended</option>
           </select>
         </label>

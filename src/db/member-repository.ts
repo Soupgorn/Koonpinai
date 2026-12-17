@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { applicationSessions, members } from "./schema";
 import { memberGate, type MemberRepository } from "../lib/auth/domain";
@@ -70,6 +70,9 @@ export function createMemberRepository(db: NodePgDatabase): MemberRepository {
         .set({
           policyVersion: version,
           policyAcceptedAt: new Date(),
+          // No administrator approval: accepting the policy opens the account.
+          // Suspension is preserved.
+          status: sql`CASE WHEN ${members.status} = 'pending' THEN 'approved'::approval_status ELSE ${members.status} END`,
           updatedAt: new Date(),
         })
         .where(eq(members.id, id));

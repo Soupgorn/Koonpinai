@@ -297,7 +297,7 @@ export function FriendsDirectory({
                 : filter === "class"
                   ? "No confirmed classes right now."
                   : !friends.length
-                    ? "No approved friends yet."
+                    ? "No friends yet."
                     : "No confirmed free time right now."}
             </h2>
             <Button

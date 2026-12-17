@@ -61,7 +61,7 @@ export async function acknowledgeSharingPolicy(
     return { error: "Your acknowledgement could not be saved. Try again." };
   }
   revalidatePath("/", "layout");
-  redirect("/pending-approval");
+  redirect("/");
 }
 export async function changeMemberAccess(
   _previous: FormState,
