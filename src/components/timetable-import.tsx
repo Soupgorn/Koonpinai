@@ -56,7 +56,7 @@ export function TimetableImport({ disabled, existing, onSave }: {
     if (!message) { setOpen(false); setRows([]); }
   }
   return <>
-    <Button variant="outline" disabled={disabled} onClick={() => { setRows([]); setError(""); setOpen(true); }}><FileUp size={16} />Import PDF</Button>
+    <Button disabled={disabled} onClick={() => { setRows([]); setError(""); setOpen(true); }}><FileUp size={16} />Import PDF</Button>
     <Dialog open={open} onOpenChange={next => { if (!busy) setOpen(next); }}>
       <DialogContent className="timetable-editor timetable-import" onPointerDownOutside={e => e.preventDefault()} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }}>
         <DialogTitle className="dialog-title">Import from KMITL PDF</DialogTitle>
