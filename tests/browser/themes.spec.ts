@@ -118,7 +118,10 @@ test("redesigned routes: both themes, accessibility, responsive layout and scree
           await page.getByRole("button", { name: target, exact: true }).click();
         await expect(page.locator("html")).toHaveClass(new RegExp(mode));
       } else {
-        await expect(page.locator(".auth-card")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+        await page.evaluate((theme) => localStorage.setItem("koonpinai-theme", theme), mode);
+        await page.reload();
+        await expect(page.locator("html")).toHaveClass(new RegExp(mode));
+        await expect(page.locator(".auth-card")).toHaveCSS("background-color", mode === "light" ? "rgb(255, 255, 255)" : "rgb(29, 36, 48)");
       }
       expect(
         await page.evaluate(

@@ -1,113 +1,87 @@
 ---
 name: Koonpinai
-description: Cloud & Sky, Mali and Kodchasan with the approved peeking penguin across every Koonpinai route.
+description: Glacier Social light and Slate Focus dark, with Mali headings, Kodchasan UI and the approved Penguin Peek.
 colors:
-  brand-primary: '#3e79c8'
-  app-canvas: '#f5f8fe'
-  background: '#f5f8fe'
-  foreground: '#1e2a44'
+  background: '#f4f8ff'
+  foreground: '#192d49'
   card: '#ffffff'
-  surface: '#f0f5fc'
-  surface-hover: '#e5effb'
-  primary: '#326db5'
-  primary-hover: '#285b9b'
+  primary: '#2865b7'
   primary-foreground: '#ffffff'
-  link: '#326db5'
-  border: '#dfe8f4'
-  border-hover: '#8fa8c8'
-  input-border: '#7b91ad'
-  muted: '#f0f5fc'
-  muted-foreground: '#56657b'
-  focus: '#3e79c8'
-  free: '#206443'
-  free-bg: '#edf6ef'
-  class: '#885a17'
-  class-bg: '#faf2e4'
-  danger: '#a93832'
-  danger-hover: '#8a2b26'
-  danger-bg: '#fbf0ef'
-  warning-border: '#a97121'
-  warning-surface: '#fff9ee'
-  class-marker: '#a36c1b'
-  status-neutral: '#e5effb'
-  ribbon-session: '#c6c7e6'
-  ribbon-ongoing: '#ba8d42'
-  overlay: '#11182788'
-  selection: '#d5e7fc'
-  today: '#e5effb'
-  avatar-0-bg: '#e5effb'
-  avatar-0-fg: '#285b9b'
-  avatar-1-bg: '#dceaf9'
-  avatar-1-fg: '#285b9b'
-  avatar-2-bg: '#edf4fe'
-  avatar-2-fg: '#285b9b'
-  avatar-3-bg: '#dbe8fa'
-  avatar-3-fg: '#285b9b'
-  course-0-bg: '#ebf0ed'
-  course-0-text: '#3d5b48'
-  course-1-bg: '#faf1dd'
-  course-1-text: '#70501d'
-  course-2-bg: '#ebedf9'
-  course-2-text: '#4e5186'
-  course-3-bg: '#f3ebf0'
-  course-3-text: '#775269'
-  course-4-bg: '#e8eff5'
-  course-4-text: '#3f6277'
-  course-5-bg: '#f4ece6'
-  course-5-text: '#7c5740'
-  dark-app-canvas: '#101c2e'
-  dark-background: '#101c2e'
-  dark-foreground: '#edf5ff'
-  dark-card: '#182941'
-  dark-surface: '#1b304b'
-  dark-surface-hover: '#203a59'
-  dark-link: '#9cc9ff'
-  dark-border: '#2c425d'
-  dark-border-hover: '#748ca9'
-  dark-input-border: '#748ca9'
-  dark-muted: '#1b304b'
-  dark-muted-foreground: '#b2c2d8'
-  dark-focus: '#9cc9ff'
-  dark-free: '#a5d7b2'
-  dark-free-bg: '#19392e'
-  dark-class: '#eac57f'
-  dark-class-bg: '#3b3020'
-  dark-danger: '#ffb7b0'
-  dark-danger-hover: '#ffd4cf'
-  dark-danger-bg: '#43292f'
-  dark-warning-border: '#bc934d'
-  dark-warning-surface: '#302a21'
-  dark-class-marker: '#eac57f'
-  dark-status-neutral: '#203a59'
-  dark-ribbon-session: '#6675a1'
-  dark-ribbon-ongoing: '#d6b679'
-  dark-overlay: '#050910bb'
-  dark-selection: '#294f7d'
-  dark-today: '#203a59'
-  dark-avatar-0-bg: '#203a59'
-  dark-avatar-0-fg: '#b6d7f1'
-  dark-avatar-1-bg: '#263e5f'
-  dark-avatar-1-fg: '#b6d7f1'
-  dark-avatar-2-bg: '#213650'
-  dark-avatar-2-fg: '#b6d7f1'
-  dark-avatar-3-bg: '#293c58'
-  dark-avatar-3-fg: '#b6d7f1'
-  dark-course-0-bg: '#253d32'
-  dark-course-0-text: '#c0dec9'
-  dark-course-1-bg: '#443820'
-  dark-course-1-text: '#f2d695'
-  dark-course-2-bg: '#303455'
-  dark-course-2-text: '#d1d2ff'
-  dark-course-3-bg: '#423043'
-  dark-course-3-text: '#e7bfda'
-  dark-course-4-bg: '#233d50'
-  dark-course-4-text: '#b9dbea'
-  dark-course-5-bg: '#44352e'
-  dark-course-5-text: '#eccab0'
+  primary-hover: '#3e74be'
+  secondary: '#e5f0ff'
+  muted: '#edf3fc'
+  muted-foreground: '#526780'
+  border: '#cfdeee'
+  input-border: '#6c7e93'
+  free: '#137252'
+  free-bg: '#e3f0ec'
+  class: '#905711'
+  class-bg: '#f4ece3'
+  danger: '#b3414a'
+  danger-bg: '#f6e8e9'
+  danger-hover: '#92333d'
+  status-neutral: '#eceef1'
+  unknown: '#526379'
+  course-0-bg: '#dde9f7'
+  course-0-text: '#23466e'
+  course-0-accent: '#386fad'
+  course-1-bg: '#ddefeb'
+  course-1-text: '#21574a'
+  course-1-accent: '#348975'
+  course-2-bg: '#ebe7f6'
+  course-2-text: '#4c3e6b'
+  course-2-accent: '#7862a9'
+  course-3-bg: '#f8edde'
+  course-3-text: '#6f5024'
+  course-3-accent: '#af7e39'
+  course-4-bg: '#f6e6ec'
+  course-4-text: '#6a3b4d'
+  course-4-accent: '#a75d79'
+  course-5-bg: '#e1eef2'
+  course-5-text: '#2f535f'
+  course-5-accent: '#4a8296'
+  dark-background: '#11151d'
+  dark-foreground: '#f0f4fa'
+  dark-card: '#1d2430'
+  dark-primary: '#a7bdf9'
+  dark-primary-foreground: '#1a294b'
+  dark-primary-hover: '#99aee5'
+  dark-secondary: '#2d3953'
+  dark-muted: '#252d3a'
+  dark-muted-foreground: '#aebbcf'
+  dark-border: '#414d60'
+  dark-input-border: '#98a4b7'
+  dark-free: '#79d6aa'
+  dark-free-bg: '#2e4446'
+  dark-class: '#f1c174'
+  dark-class-bg: '#43403c'
+  dark-danger: '#ffadb6'
+  dark-danger-bg: '#463d48'
+  dark-danger-hover: '#ffd0d6'
+  dark-status-neutral: '#384150'
+  dark-unknown: '#b4c6e0'
+  dark-course-0-bg: '#2e3d59'
+  dark-course-0-text: '#b7c9eb'
+  dark-course-0-accent: '#7d9ddb'
+  dark-course-1-bg: '#28424a'
+  dark-course-1-text: '#acd3d0'
+  dark-course-1-accent: '#68afa9'
+  dark-course-2-bg: '#3e3e58'
+  dark-course-2-text: '#d5cbea'
+  dark-course-2-accent: '#b2a0d9'
+  dark-course-3-bg: '#474137'
+  dark-course-3-text: '#e5d0ae'
+  dark-course-3-accent: '#d0aa6b'
+  dark-course-4-bg: '#483949'
+  dark-course-4-text: '#e7c2cf'
+  dark-course-4-accent: '#d48fa7'
+  dark-course-5-bg: '#314252'
+  dark-course-5-text: '#bed3df'
+  dark-course-5-accent: '#88afc4'
 typography:
   login-heading:
     fontFamily: Mali, "Noto Sans Thai Variable", sans-serif
-    fontSize: 34px
+    fontSize: 32px
     fontWeight: 600
     lineHeight: 1.5
     letterSpacing: '0'
@@ -280,28 +254,28 @@ components:
 
 ## Overview
 
-**Creative North Star: "Cloud & Sky"**
+**Creative North Star: "Glacier Social / Slate Focus"**
 
-Koonpinai uses the user-approved Cloud & Sky system across login, the directory, timetables, imports, account setup, policy, approval and administration. The pastel-blue peeking penguin is the sole brand mark, paired with the exact live-text name Koonpinai. Mali headings and Kodchasan UI give English and Thai a soft, readable character; light rules, restrained curves and gentle elevation keep useful controls and data prominent.
+Koonpinai uses the user-approved Glacier Social / Slate Focus system across login, the directory, timetables, imports, account setup, policy, approval and administration. The pastel-blue peeking penguin is the sole brand mark, paired with the exact live-text name Koonpinai. Mali headings and Kodchasan UI give English and Thai a soft, readable character; light rules, restrained curves and gentle elevation keep useful controls and data prominent.
 
-The existing shadcn Nova/Radix foundation remains, while the V3 palette, typography and mascot supersede all earlier visual directions. Light mode uses a pale-blue canvas, white surfaces and navy ink; dark/system mode uses derived navy surfaces. Login deliberately keeps the light palette under either OS theme. Missing data remains an honest empty state; development samples and temporary imports never imply a real shared-timetable service.
+The existing shadcn Nova/Radix foundation remains, while the V3 palette, typography and mascot supersede all earlier visual directions. Light mode uses a pale-blue canvas, white surfaces and navy ink; dark/system mode uses graphite and indigo surfaces. Login follows the selected theme. Missing data remains an honest empty state; development samples and temporary imports never imply a real shared-timetable service.
 
 **Key Characteristics:**
 
 - One approved peeking penguin and the exact Koonpinai name.
-- Cloud & Sky across every route, with a derived navy dark appearance.
+- Glacier Social light and Slate Focus dark across every route.
 - Mali headings and Kodchasan body/UI, loaded once with Thai and Latin coverage.
 - Compact schedule workspaces, readable mobile rows and useful empty states.
 - Written status, visible focus, deliberate review and reduced-motion support.
 
 ## Colors
 
-The normative frontmatter records effective reused light values and changed `dark-` counterparts. Shared primitives live in `src/app/globals.css`; semantic roles and effective geometry live in `src/app/redesign.css`, loaded after inherited composition rules in `src/app/approved-design.css`. Login's scoped stylesheet pins these same light roles when the surrounding OS preference is dark.
+The normative frontmatter records effective reused light values and changed `dark-` counterparts. Shared primitives live in `src/app/globals.css`; semantic roles and effective geometry live in `src/app/redesign.css`, loaded after inherited composition rules in `src/app/approved-design.css`. Login inherits these same semantic roles in both modes.
 
 ### Primary
 
 - **Brand blue:** `brand-primary` identifies the brand accent and light focus treatment. Keep it distinct from the accessible interactive surface.
-- **Action blue:** `primary` with `primary-foreground` gives white button text (5.26:1) contrast; `primary-hover` darkens it. `link` and `focus` adapt for readability on dark surfaces.
+- **Action blue:** `primary` with `primary-foreground` uses white text in light mode and dark navy text in dark mode; `primary-hover` retains a tested accessible pair. `link` and `focus` adapt for readability on dark surfaces.
 - **Availability green / class amber:** the `free` and `class` pairs retain useful schedule meaning. The mascot's small warm beak belongs to the approved artwork, not an added UI accent.
 - **Feedback red:** danger pairs support destructive actions and feedback. Warning boundaries and washes always accompany explicit review text.
 
@@ -311,7 +285,7 @@ Six retained course pairs distinguish subjects in either theme; they do not desc
 
 ### Neutral
 
-The canvas is `background`, with `app-canvas` resolving to it. `card` supplies content surfaces, `foreground` main ink, and `muted-foreground` supporting text. `muted` remains a surface role. Quiet `border` rules group content; `input-border` makes controls discernible. Dark mode derives navy canvas/card/surface roles with light ink and brighter links. The owner editor inherits these same tokens in both themes.
+The canvas is `background`, with `app-canvas` resolving to it. `card` supplies content surfaces, `foreground` main ink, and `muted-foreground` supporting text. `muted` remains a surface role. Quiet `border` rules group content; `input-border` makes controls discernible. Dark mode uses graphite canvas/card/surface roles with light ink and brighter links. The owner editor inherits these same tokens in both themes.
 
 **The Single Identity Rule.** Use the approved peeking penguin and exact Koonpinai wordmark everywhere; never substitute the former K symbol or translate the official name.
 
@@ -328,14 +302,14 @@ Both families load once in the root layout with Thai and Latin subsets and swap 
 
 ### Hierarchy
 
-- **Headline:** generic page headings use `headline`; import/onboarding/admin headings retain (34px). Mobile headings use `headline-mobile`.
+- **Headline:** generic page headings use `headline`; import/onboarding/admin headings use (32px). Mobile headings use `headline-mobile`.
 - **Workspace title:** Friends and My Timetable use `workspace-title`, becoming (26px) on mobile.
 - **Title:** generic section headings use `title`; directory headings use (19px), then (18px) on mobile. Summary headings use (23px), then (21px) on mobile.
 - **Body:** global `body` is (14px) with (1.6) line height; paragraphs keep a maximum (64ch). Page introductions become (13px) on mobile.
 - **Label / status:** shared controls use `label`; badges use `status`. Compact timetable metadata remains local rather than a body-text standard.
 - **Time:** `free-window` is Kodchasan with tabular numerals, scaling to (16px) on mobile and (14px) at the narrowest breakpoint. Compact workspace clocks use (18px).
 - **Brand:** header wordmark uses `brand`, becoming (17px), then (16px) at the narrowest breakpoint; login uses (20px).
-- **Login:** `login-heading` is (34px), then (30px) at (480px) and (28px) at (360px); body and feedback retain relaxed line heights for Thai tone marks.
+- **Login:** `login-heading` is (32px), then (30px) at (480px) and (28px) at (360px); body and feedback retain relaxed line heights for Thai tone marks.
 
 Mobile entry fields retain (16px) text. Preserve language attributes on Thai copy and English authentication feedback.
 
@@ -353,7 +327,7 @@ The owner editor uses a focused, scrollable dialog with labeled paired fields an
 
 ## Elevation & Depth
 
-Groups and roster rows remain flat and ruled. Hover changes surface tone without lifting linked rows. The selected availability filter uses (0 1px 3px #00000012); dialogs and the appearance popover use theme-specific `dialog-shadow`. Login uses restrained elevation (0 12px 40px #274f8410) beneath its white card.
+Friends use individual bordered cards; pointer hover lifts them slightly. The selected availability filter uses (0 1px 3px #00000012); dialogs and the appearance popover use theme-specific `dialog-shadow`. Login uses restrained elevation (0 12px 40px #274f8410) beneath its theme-aware card.
 
 Shared state changes use (160ms ease), dialogs (180ms ease-out), the appearance menu (140ms ease-out), and native shared-identity/directory transitions (220ms cubic-bezier(0.16, 1, 0.3, 1)). Header and bottom navigation remain visually stable. `useMotionAllowed` bypasses React transition participation for reduced motion; CSS removes other animations/transitions. Loading feedback never implies fabricated progress.
 
@@ -383,7 +357,7 @@ Card surfaces, foreground ink and `input-border` define shared fields, at least 
 
 ### Navigation
 
-Lucide outline icons and Kodchasan labels identify existing routes. Active links use readable blue on a soft contextual wash. The penguin remains the mark at mobile sizes; never switch back to the old symbol. Light/Dark/System choices retain OS default, local appearance storage, keyboard Escape/focus return and (44px) header targets. Login stays light without modifying the stored preference.
+Lucide outline icons and Kodchasan labels identify existing routes. Active links use readable blue on a soft contextual wash. The penguin remains the mark at mobile sizes; never switch back to the old symbol. Light/Dark/System choices retain OS default, local appearance storage, keyboard Escape/focus return and (44px) header targets. Login respects the stored preference.
 
 ### Chips and Containers
 
@@ -401,7 +375,7 @@ The penguin and exact **Koonpinai** wordmark sit above **เวลาว่า�
 
 ### Do:
 
-- **Do** use the same Cloud & Sky tokens, Mali/Kodchasan families and approved penguin across all routes.
+- **Do** use the same hybrid identity tokens, Mali/Kodchasan families and approved penguin across all routes.
 - **Do** retain exact Koonpinai branding while preserving internal compatibility identifiers.
 - **Do** show truthful empty states and keep development samples distinct from configured user data.
 - **Do** retain stable course semantics, written status and visible focus.
@@ -418,4 +392,4 @@ The penguin and exact **Koonpinai** wordmark sit above **เวลาว่า�
 
 ## Database-first integration
 
-Main’s Cloud & Sky palette, fonts, penguin, compact page hierarchy, live clock, light-only login, motion preferences and removed footer/preview controls remain authoritative. Only the new owner editor styles extend those tokens. Existing members must acknowledge policy `2026-10-22-student-v3`; no acknowledgement is rewritten automatically. Student timetable storage is disabled honestly until the separately reviewed migration is applied. No PDF/OCR or external timetable synchronization controls remain.
+Glacier Social and Slate Focus tokens, fonts, penguin, compact page hierarchy, live clock, theme-aware login and motion preferences remain authoritative. Only the new owner editor styles extend those tokens. Existing members must acknowledge policy `2026-10-22-student-v3`; no acknowledgement is rewritten automatically. Student timetable storage is disabled honestly until the separately reviewed migration is applied. PDF import and semester controls follow the current application implementation.

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BookOpen, Coffee, MapPin } from "lucide-react";
 import type { ClassSession, Friend } from "@/lib/types";
 import {
@@ -25,13 +25,19 @@ export function WeeklyTimetable({
 }: {
   friend: Friend;
   personal?: boolean;
-  onEdit?: (session: ClassSession) => void;
+  onEdit?: (session: ClassSession, opener: HTMLButtonElement) => void;
 }) {
   const { now } = useClock();
   const local = now ? localParts(now) : null;
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const day = selectedDay ?? local?.day ?? 1;
   const [selected, setSelected] = useState<ClassSession | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const openClass = (session: ClassSession, button: HTMLButtonElement) => {
+    if (onEdit) onEdit(session, button);
+    else { opener.current = button; setSelected(session); setDetailsOpen(true); }
+  };
   const currentIds = now
     ? getAvailability(friend, now).current.map((s) => s.id)
     : [];
@@ -104,7 +110,7 @@ export function WeeklyTimetable({
                       left: `calc(${(lane / lanes) * 100}% + 3px)`,
                       width: `calc(${100 / lanes}% - 6px)`,
                     }}
-                    onClick={() => onEdit ? onEdit(s) : setSelected(s)}
+                    onClick={(event) => openClass(s, event.currentTarget)}
                   >
                     <span className="event-time">
                       {s.start}–{s.end}
@@ -164,7 +170,7 @@ export function WeeklyTimetable({
               <button
                 className={`agenda-event course-${s.color} ${currentIds.includes(s.id) ? "event-ongoing" : ""}`}
                 key={s.id}
-                onClick={() => onEdit ? onEdit(s) : setSelected(s)}
+                onClick={(event) => openClass(s, event.currentTarget)}
               >
                 <span className="agenda-time">
                   {s.start}
@@ -193,12 +199,14 @@ export function WeeklyTimetable({
         )}
       </div>
       <Dialog
-        open={!!selected}
+        open={detailsOpen}
         onOpenChange={(open) => {
-          if (!open) setSelected(null);
+          if (!open) setDetailsOpen(false);
         }}
       >
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={(event) => {
+          if (opener.current?.isConnected) { event.preventDefault(); opener.current.focus(); }
+        }}>
           {selected && (
             <>
               <div className="dialog-heading-icon">

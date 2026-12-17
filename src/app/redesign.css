@@ -7,112 +7,10 @@
   --color-warning: var(--class);
   --color-input: var(--input-border);
   --color-card-foreground: var(--foreground);
-  --color-accent-foreground: var(--primary);
+  --color-accent-foreground: var(--accent-foreground);
   --font-sans: var(--font-kodchasan), "Noto Sans Thai Variable", sans-serif;
 }
-:root {
-  --app-canvas: var(--background);
-  --link: #326db5;
-  --muted-foreground: #56657b;
-  --success: var(--free);
-  --warning: var(--class);
-  --info: var(--primary);
-  --info-bg: var(--surface);
-  color-scheme: light;
-  --surface: #f0f5fc;
-  --surface-hover: #e5effb;
-  --primary-hover: #285b9b;
-  --border-hover: #8fa8c8;
-  --input-border: #7b91ad;
-  --focus: #3e79c8;
-  --free: #206443;
-  --free-bg: #edf6ef;
-  --class: #885a17;
-  --class-bg: #faf2e4;
-  --danger: #a93832;
-  --danger-hover: #8a2b26;
-  --danger-bg: #fbf0ef;
-  --warning-border: #a97121;
-  --warning-surface: #fff9ee;
-  --class-marker: #a36c1b;
-  --status-neutral: #e5effb;
-  --ribbon-session: #c6c7e6;
-  --ribbon-ongoing: #ba8d42;
-  --overlay: #11182788;
-  --dialog-shadow: 0 18px 60px #17203324;
-  --selected-shadow: none;
-  --selection: #d5e7fc;
-  --today: #e5effb;
-  --avatar-0-bg: #e5effb;
-  --avatar-0-fg: #285b9b;
-  --avatar-1-bg: #dceaf9;
-  --avatar-1-fg: #285b9b;
-  --avatar-2-bg: #edf4fe;
-  --avatar-2-fg: #285b9b;
-  --avatar-3-bg: #dbe8fa;
-  --avatar-3-fg: #285b9b;
-  --course-0-bg: #cfe4d6;
-  --course-0-text: #23452f;
-  --course-1-bg: #f8e2ac;
-  --course-1-text: #5c3f0c;
-  --course-2-bg: #d6d9f5;
-  --course-2-text: #2f3270;
-  --course-3-bg: #ecd3e2;
-  --course-3-text: #5e2f4c;
-  --course-4-bg: #cbe0f0;
-  --course-4-text: #1f4760;
-  --course-5-bg: #efd6c4;
-  --course-5-text: #61391f;
-}
-.dark {
-  --app-canvas: var(--background);
-  --link: #9cc9ff;
-  --muted-foreground: #b2c2d8;
-  color-scheme: dark;
-  --surface: #1b304b;
-  --surface-hover: #203a59;
-  --primary-hover: #285b9b;
-  --border-hover: #748ca9;
-  --input-border: #748ca9;
-  --focus: #9cc9ff;
-  --free: #a5d7b2;
-  --free-bg: #19392e;
-  --class: #eac57f;
-  --class-bg: #3b3020;
-  --danger: #ffb7b0;
-  --danger-hover: #ffd4cf;
-  --danger-bg: #43292f;
-  --warning-border: #bc934d;
-  --warning-surface: #302a21;
-  --class-marker: #eac57f;
-  --status-neutral: #203a59;
-  --ribbon-session: #6675a1;
-  --ribbon-ongoing: #d6b679;
-  --overlay: #050910bb;
-  --dialog-shadow: 0 18px 60px #00000055;
-  --selection: #294f7d;
-  --today: #203a59;
-  --avatar-0-bg: #203a59;
-  --avatar-0-fg: #b6d7f1;
-  --avatar-1-bg: #263e5f;
-  --avatar-1-fg: #b6d7f1;
-  --avatar-2-bg: #213650;
-  --avatar-2-fg: #b6d7f1;
-  --avatar-3-bg: #293c58;
-  --avatar-3-fg: #b6d7f1;
-  --course-0-bg: #253d32;
-  --course-0-text: #c0dec9;
-  --course-1-bg: #443820;
-  --course-1-text: #f2d695;
-  --course-2-bg: #303455;
-  --course-2-text: #d1d2ff;
-  --course-3-bg: #423043;
-  --course-3-text: #e7bfda;
-  --course-4-bg: #233d50;
-  --course-4-text: #b9dbea;
-  --course-5-bg: #44352e;
-  --course-5-text: #eccab0;
-}
+
 body {
   font-family: var(--font-sans);
 }
@@ -182,7 +80,7 @@ textarea {
   width: 44px;
 }
 .theme-options-trigger {
-  width: 28px;
+  width: 44px;
   color: var(--muted-foreground);
 }
 .theme-control button:hover {
@@ -259,7 +157,7 @@ textarea {
 }
 .search button {
   background: none;
-  min-width: 30px;
+  min-width: 44px;
   min-height: 44px;
   display: grid;
   place-items: center;
@@ -276,15 +174,18 @@ textarea {
 }
 .friend-card {
   box-shadow: none;
-  border-radius: 0;
-  border: 0;
-  background: transparent;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
   transform: none;
+  transition: transform var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), box-shadow var(--motion-fast) var(--motion-ease-out);
 }
-.friend-card:hover {
-  transform: none;
-  box-shadow: none;
-  background: var(--surface-hover);
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .friend-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-hover);
+    box-shadow: 0 4px 12px #00000012;
+  }
 }
 .free-person {
   border-bottom: 1px solid var(--border);
@@ -302,7 +203,7 @@ textarea {
   font-weight: 600;
   line-height: 1.5;
   padding: 4px 8px;
-  border-radius: 5px;
+  border-radius: 8px;
   width: fit-content;
   white-space: nowrap;
 }
@@ -317,7 +218,7 @@ textarea {
 }
 .status-no-schedule,
 .status-out-of-term {
-  color: var(--muted-foreground);
+  color: var(--status-neutral-foreground);
   background: var(--status-neutral);
 }
 .friend-list .free-people {
@@ -354,7 +255,7 @@ textarea {
 }
 .desktop-timetable {
   background: var(--card);
-  border-radius: 12px;
+  border-radius: 16px;
 }
 .timetable-day-head {
   height: 59px;
@@ -371,7 +272,8 @@ textarea {
 }
 .timetable-event {
   border: 0;
-  border-radius: 7px;
+  border-inline-start: 3px solid var(--course-accent);
+  border-radius: 9px;
   padding: 10px 8px;
   gap: 7px;
 }
@@ -390,8 +292,9 @@ textarea {
   outline-offset: -1px;
 }
 .agenda-event {
-  border-radius: 12px;
+  border-radius: 9px;
   border: 0;
+  border-inline-start: 3px solid var(--course-accent);
 }
 .day-selector button {
   min-height: 52px;
@@ -466,7 +369,7 @@ textarea {
 }
 .onboard-single > h1,
 .approval > h1 {
-  font-size: 40px;
+  font-size: 32px;
 }
 .onboard-single > p,
 .approval > p {
@@ -1200,14 +1103,7 @@ textarea {
   text-align: left;
 }
 .window .status-badge {
-  padding: 0;
-  background: transparent;
-  color: inherit;
   align-self: flex-end;
-  font-size: 11px;
-}
-.window .status-dot {
-  display: none;
 }
 .week-heading {
   display: flex;
@@ -1235,12 +1131,6 @@ textarea {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-}
-/* Light theme: outline each class so blocks stand out from the white grid. */
-:root:not(.dark) .timetable-event,
-:root:not(.dark) .agenda-event {
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-left-width: 4px;
 }
 @media (max-width: 760px) {
   .class-row {
@@ -1272,9 +1162,6 @@ textarea {
   .week-heading .timezone-note {
     display: block;
     margin-top: 8px;
-  }
-  .window .status-badge {
-    font-size: 10px;
   }
 }
 @media (max-width: 760px) {
@@ -1397,7 +1284,7 @@ textarea {
   border-bottom: 0;
 }
 
-/* Cloud & Sky: shared geometry and readable Thai/Latin type across all routes. */
+/* Hybrid identity: shared geometry and readable Thai/Latin type across all routes. */
 body {
   background: var(--app-canvas);
 }
@@ -1491,7 +1378,7 @@ summary {
   background: var(--surface);
 }
 .filters button {
-  min-height: 40px;
+  min-height: 44px;
   border-radius: var(--radius-md);
   padding: 8px 12px;
 }
@@ -1510,15 +1397,25 @@ summary {
 .section-title h2 > span {
   font-family: var(--font-sans);
 }
-.free-people,
-.class-roster,
 .desktop-timetable,
 .access-list {
   border-radius: var(--radius-xl);
 }
-.free-person {
-  padding: 20px;
+.free-people, .class-roster {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  gap: 12px;
 }
+.class-roster { display: grid; }
+.free-person, .friend-card.class-row, .friend-card.class-row:last-child,
+.free-person:nth-child(n), .free-person:last-child:nth-child(odd),
+.free-person:nth-last-child(-n + 2):nth-child(odd), .friend-list .free-person:last-child {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.free-person { padding: 20px; }
 .avatar,
 .identity .avatar {
   border-radius: var(--radius);
@@ -1555,8 +1452,21 @@ summary {
 .theme-control {
   border-radius: var(--radius);
 }
-.button:active:not(:disabled) {
-  transform: translateY(1px);
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .filters button,
+  .view-toggle button,
+  .theme-control > button,
+  .appearance-options button,
+  .day-selector button,
+  button.timetable-event,
+  button.agenda-event {
+    transition: transform var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out);
+  }
+  :is(.button, .filters button, .view-toggle button, .theme-control > button, .appearance-options button, .day-selector button, button.timetable-event, button.agenda-event):active:not(:disabled) {
+    transform: translateY(1px);
+    transition-duration: var(--motion-press);
+  }
 }
 .button-outline:hover:not(:disabled) {
   background: var(--surface-hover);
@@ -1569,10 +1479,13 @@ summary {
   border-color: var(--danger);
 }
 .dialog-content {
-  border-radius: var(--radius-xl);
+  border-radius: 20px;
   overscroll-behavior: contain;
-  animation: dialog-arrive 180ms ease-out;
 }
+.dialog-overlay[data-state="open"] { animation: dialog-overlay-in 160ms var(--motion-ease-out); }
+.dialog-overlay[data-state="closed"] { animation: dialog-overlay-out var(--motion-fast) var(--motion-ease-in); pointer-events: none; }
+.dialog-content[data-state="open"] { animation: dialog-arrive var(--motion-standard) var(--motion-ease-out); }
+.dialog-content[data-state="closed"] { animation: dialog-leave var(--motion-fast) var(--motion-ease-in); pointer-events: none; }
 .dialog-x {
   width: 44px;
   height: 44px;
@@ -1580,7 +1493,7 @@ summary {
   right: 4px;
 }
 .theme-menu {
-  animation: menu-arrive 140ms ease-out;
+  animation: menu-arrive var(--motion-fast) var(--motion-ease-out);
   transform-origin: top right;
 }
 .schedule-summary {
@@ -1594,7 +1507,7 @@ summary {
 .import-page .page-heading h1,
 .admin-heading h1,
 .import-heading h1 {
-  font-size: 34px;
+  font-size: 32px;
 }
 .onboard-form,
 .account-settings {
@@ -1608,15 +1521,14 @@ summary {
 }
 .directory-skeleton {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--card);
+  gap: 12px;
+  border: 0;
+  background: transparent;
 }
 .directory-skeleton .friend-skeleton {
-  border: 0;
-  border-radius: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
   min-height: 92px;
   padding: 20px;
   display: grid;
@@ -1635,6 +1547,12 @@ summary {
   width: 70%;
   max-width: 220px;
 }
+@keyframes dialog-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dialog-leave {
+  from { opacity: 1; transform: translate(-50%, -50%); }
+  to { opacity: 0; transform: translate(-50%, calc(-50% + 4px)); }
+}
 @keyframes dialog-arrive {
   from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
   to { opacity: 1; transform: translate(-50%, -50%); }
@@ -1648,8 +1566,8 @@ summary {
 }
 ::view-transition-group(.friend-identity),
 ::view-transition-group(.directory-change) {
-  animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-duration: var(--motion-layout);
+  animation-timing-function: var(--motion-ease-smooth);
 }
 ::view-transition-group(site-header),
 ::view-transition-group(bottom-navigation),
@@ -1809,7 +1727,7 @@ summary {
 .import-keep { display: flex; gap: 8px; align-items: center; font-weight: 600; }
 
 /* Timetable review */
-.review-card { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; padding: 16px; margin-block: 16px; }
+.review-card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 20px; margin-block: 16px; }
 .review-card h2 small { font-weight: 400; font-size: .8rem; }
 .review-card a { display: inline-flex; gap: 6px; align-items: center; text-decoration: underline; }
 .review-card ul { display: grid; gap: 4px; margin-block: 12px; }

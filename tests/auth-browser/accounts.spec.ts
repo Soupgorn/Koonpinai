@@ -18,9 +18,18 @@ import {
 } from "../../src/lib/auth/domain";
 loadEnvConfig(process.cwd());
 const settings = readAuthSettings();
+// This suite writes fixture users and changes roles. Never run it against a
+// remote or ordinary local database, even if application credentials exist.
+if (process.env.KOONPINAI_AUTH_TEST_ISOLATED === "true") {
+  const url = new URL(process.env.DATABASE_URL ?? "");
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+      !/^\/koonpinai_[a-z0-9_]*test$/.test(url.pathname)) {
+    throw new Error("Auth browser tests require an explicitly isolated loopback test database.");
+  }
+}
 test.skip(
-  !settings,
-  "Configure the ignored local approved client and database first",
+  process.env.KOONPINAI_AUTH_TEST_ISOLATED !== "true" || !settings,
+  "Configure an explicitly isolated loopback test database and client first",
 );
 
 test("anonymous access fails closed; login preserves both themes and keyboard accessibility", async ({
@@ -76,6 +85,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
   page,
   context,
 }, info) => {
+  test.setTimeout(180_000); // Covers a full multi-page flow on a cold local server.
   // This verifies our application after authentication, not live KMITL login.
   // The test harness alone can issue this cookie using the ignored local secret.
   const pool = new Pool(databaseConfig());
@@ -125,7 +135,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
     };
     await context.addCookies([saved]);
     await page.goto("/");
-    await expect(page).toHaveURL(/\/onboarding$/);
+    await expect(page).toHaveURL(/\/onboarding$/, { timeout: 30000 });
     await page.getByLabel("Nickname", { exact: true }).fill("Fictional Mali");
     await page.getByLabel("Thai name", { exact: false }).fill("มะลิ");
     await page
@@ -188,7 +198,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
     await page.goto("/my-timetable");
     await expect(
       page.getByRole("heading", {
-        name: "No timetable available yet.",
+        name: "No timetable yet",
         exact: true,
       }),
     ).toBeVisible();
@@ -196,7 +206,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
       0,
     );
     await expect(
-      page.getByRole("button", { name: "Refresh timetable", exact: true }),
+      page.getByRole("button", { name: "Add class", exact: true }),
     ).toBeDisabled();
     for (const mode of ["Light", "Dark"]) {
       await page.getByRole("button", { name: "Theme preferences" }).click();
@@ -215,20 +225,16 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
         ),
       ).toBe(true);
       await page.screenshot({
-        path: `.impeccable/review/oidc/api-unavailable-${info.project.name}-${mode.toLowerCase()}.png`,
+        path: `.impeccable/review/oidc/timetable-empty-${info.project.name}-${mode.toLowerCase()}.png`,
         fullPage: true,
       });
     }
     await page.goto("/");
-    await expect(
-      page.locator('a.friend-card[href="/friends/' + id + '"]'),
-    ).toBeVisible();
-    await expect(page.locator(".friend-card.status-free")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Add your timetable first" })).toBeVisible();
+    await expect(page.locator(".friend-card")).toHaveCount(0);
     expect(await page.content()).not.toContain(subject);
     await page.goto("/friends/" + id);
-    await expect(
-      page.getByRole("heading", { name: "No timetable available yet." }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Add your timetable first" })).toBeVisible();
     await page.goto("/admin/access");
     await expect(
       page.getByRole("heading", { name: "Page not found" }),

@@ -1,25 +1,4 @@
 .auth-page {
-  --brand-background: #f5f8fe;
-  --brand-surface: #ffffff;
-  --brand-primary: #3e79c8;
-  --brand-primary-soft: #e5effb;
-  --brand-foreground: #1e2a44;
-  --background: var(--brand-background);
-  --foreground: var(--brand-foreground);
-  --card: var(--brand-surface);
-  --card-foreground: var(--foreground);
-  --primary: #326db5;
-  --primary-hover: #285b9b;
-  --primary-foreground: #ffffff;
-  --secondary: var(--brand-primary-soft);
-  --secondary-foreground: var(--foreground);
-  --muted: #f0f5fc;
-  --muted-foreground: #56657b;
-  --border: #dfe8f4;
-  --input: #dfe8f4;
-  --ring: var(--brand-primary);
-  --focus: var(--brand-primary);
-  --radius: 0.875rem;
   --font-heading: var(--font-mali), "Noto Sans Thai Variable", sans-serif;
   --font-body: var(--font-kodchasan), "Noto Sans Thai Variable", sans-serif;
   --font-sans: var(--font-body);
@@ -30,16 +9,14 @@
     max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   background: var(--background);
   color: var(--foreground);
-  color-scheme: light;
   font-family: var(--font-body);
 }
 html:has(.auth-page) {
   scrollbar-gutter: auto;
-  color-scheme: light;
 }
 body:has(.auth-page) {
   padding: 0;
-  background: #f5f8fe;
+  background: var(--background);
 }
 .auth-page ::selection {
   background: var(--secondary);
@@ -72,7 +49,7 @@ body:has(.auth-page) {
 }
 .auth-card h1 {
   font-family: var(--font-heading);
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: 0;
@@ -142,3 +119,11 @@ body:has(.auth-page) {
 }
 
 .auth-brand .brand-logo { font-size: 20px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-card { animation: auth-arrive var(--motion-enter) var(--motion-ease-out) both; }
+}
+@keyframes auth-arrive {
+  from { opacity: 0; transform: translateY(var(--motion-distance-sm)); }
+  to { opacity: 1; transform: translateY(0); }
+}

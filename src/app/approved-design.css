@@ -789,8 +789,8 @@ input {
 }
 
 .field > span {
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .field input,
@@ -798,7 +798,7 @@ input {
   height: 45px;
   border: 1px solid var(--input-border);
   background: var(--card);
-  border-radius: 7px;
+  border-radius: 12px;
   padding: 10px 12px;
   font-size: 14px;
   width: 100%;
