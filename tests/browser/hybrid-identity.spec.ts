@@ -192,3 +192,21 @@ test("mobile selected day survives a manual theme change", async ({ page }, info
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(day).toHaveAttribute("aria-pressed", "true");
 });
+
+test("loading skeleton uses the same card geometry and is static in reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const root = document.createElement("div");
+    root.className = "friend-grid directory-skeleton";
+    root.innerHTML = '<div class="friend-skeleton"><div></div><div></div><div></div></div>';
+    document.querySelector("main")!.append(root);
+    const card = root.firstElementChild!;
+    const style = getComputedStyle(card);
+    const inner = getComputedStyle(card.firstElementChild!);
+    const data = { radius: style.borderRadius, border: style.borderTopWidth, animation: inner.animationName };
+    root.remove();
+    return data;
+  });
+  expect(result).toEqual({ radius: "16px", border: "1px", animation: "none" });
+});
