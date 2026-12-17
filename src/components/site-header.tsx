@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ChevronRight, UserRound, Users } from "lucide-react";
+import { CalendarDays, CalendarRange, ChevronRight, UserRound, Users } from "lucide-react";
 import { ThemeControl } from "./theme-provider";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { BrandLogo } from "./brand";
@@ -40,6 +40,12 @@ export function SiteHeader({
       label: "Friends",
       icon: Users,
       active: pathname === "/" || pathname.startsWith("/friends/"),
+    },
+    {
+      href: "/everyone",
+      label: "Everyone",
+      icon: CalendarRange,
+      active: pathname === "/everyone",
     },
     ...(showPreview
       ? [
