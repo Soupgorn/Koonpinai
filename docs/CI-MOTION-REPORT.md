@@ -22,7 +22,8 @@ Shared duration/easing tokens support login entrance, button press, card hover, 
 - `npm run build`: passed before the last narrow CSS-only touch-target adjustment.
 - `npm run test:e2e -- --workers=2`: 44 passed before subsequent focused tests and the touch-target adjustment; focused tests passed afterward.
 - Baseline and final preview screenshots: `/home/stars/.codex/visualizations/2026/12/09/01a25ae1-8712-7ba0-a5bb-1a69a3ea35ae/hybrid-ci/`. Screenshots are local fixture evidence, not production data.
-- No quantitative performance trace, authenticated browser run, live KMITL login, database migration, deployment or production write was performed. Real-data permissions and functional behavior therefore require independent verification in an authorized isolated environment.
+- No authenticated browser run, live KMITL login, database migration, deployment or production write was performed. Real-data permissions and functional behavior therefore require independent verification in an authorized isolated environment.
+- Small development-mode Chromium comparison (webpack, 1440×900, three alternating local preview runs): baseline search 122–140ms, updated 138–143ms; observed non-input layout shift approximately 0.055 baseline and 0.043 updated. This is neither a production benchmark nor Core Web Vitals. A follow-up observer attributed most observed shift to initial availability/skeleton and clock-content hydration; it is not zero and warrants further profiling on realistic data.
 - Firefox and WebKit needed an existing local browser-testing container because host libraries were unavailable; the cross-browser checks above are smoke checks only.
 
 ## Working method
