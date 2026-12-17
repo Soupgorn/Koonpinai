@@ -1926,12 +1926,19 @@ html {
   position: absolute;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 6px 10px;
+  justify-content: flex-start;
   text-align: left;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 9px;
+}
+.horizontal-event strong,
+.horizontal-event > span,
+.horizontal-event > small {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .horizontal-now-line {
   position: absolute;

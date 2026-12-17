@@ -101,3 +101,30 @@ test("My Timetable year picker sets the study year in preview without a server r
   await expect(year).toHaveValue("3");
   await expect(year.locator("option:checked")).toHaveText("Year 3");
 });
+
+test("horizontal timetable classes keep the vertical view's padding and a visible gap", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "the horizontal view is hidden below 900px");
+  await page.goto("/friends/bean");
+  await page.getByRole("button", { name: "Horizontal", exact: true }).click();
+  const events = page.locator(".horizontal-event");
+  await expect(events.first()).toBeVisible();
+  const measured = await events.evaluateAll((els) => {
+    const tracks = new Map<Element, { left: number; right: number; top: number; bottom: number }[]>();
+    for (const el of els) {
+      const track = el.closest(".horizontal-day-track")!;
+      const r = el.getBoundingClientRect();
+      tracks.set(track, [...(tracks.get(track) ?? []), { left: r.left, right: r.right, top: r.top, bottom: r.bottom }]);
+    }
+    const gaps: number[] = [];
+    for (const list of tracks.values())
+      for (const a of list)
+        for (const b of list)
+          if (a !== b && a.top < b.bottom && b.top < a.bottom && b.left >= a.right) gaps.push(b.left - a.right);
+    // Short classes keep the vertical view's tighter 6px block padding; every other class gets the full 10px.
+    const paddings = els.filter((el) => !el.classList.contains("short-event")).map((el) => parseFloat(getComputedStyle(el).paddingTop));
+    return { count: paddings.length, minPadding: Math.min(...paddings), gaps };
+  });
+  expect(measured.count).toBeGreaterThan(0);
+  expect(measured.minPadding).toBeGreaterThanOrEqual(8);
+  for (const gap of measured.gaps) expect(gap).toBeGreaterThanOrEqual(6);
+});
