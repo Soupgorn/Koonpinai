@@ -30,6 +30,7 @@ export class MemoryMembers implements MemberRepository {
         nickname: "",
         thaiName: "",
         department: "",
+        year: null,
         profileCompletedAt: null,
         policyVersion: null,
         policyAcceptedAt: null,
@@ -59,6 +60,7 @@ export class MemoryMembers implements MemberRepository {
   async saveProfile() {
     throw new Error("Not part of mock provider fixture");
   }
+  async saveYear() {}
   async acknowledgePolicy() {
     throw new Error("Not part of mock provider fixture");
   }

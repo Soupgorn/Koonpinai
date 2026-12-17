@@ -1,0 +1,2 @@
+ALTER TABLE "members" ADD COLUMN "study_year" smallint;--> statement-breakpoint
+ALTER TABLE "members" ADD CONSTRAINT "members_study_year" CHECK ("members"."study_year" IS NULL OR "members"."study_year" BETWEEN 1 AND 4);

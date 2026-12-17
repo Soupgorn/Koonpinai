@@ -11,10 +11,16 @@ export const EXPECTED_ENDPOINTS = {
 } as const;
 export const POLICY_VERSION = "2026-12-17-student-v5";
 export const SESSION_SECONDS = 8 * 60 * 60;
+export const studyYear = z.coerce
+  .number()
+  .int()
+  .min(1, "Choose your year.")
+  .max(4, "Choose your year.");
 export const profileInput = z.object({
   nickname: z.string().trim().min(1, "Enter your nickname.").max(40),
   thaiName: z.string().trim().max(60),
   department: z.string().trim().min(1, "Enter your programme.").max(80),
+  year: studyYear,
 });
 export const accessStatus = z.enum(["pending", "approved", "suspended"]);
 export type AccessStatus = z.infer<typeof accessStatus>;
@@ -28,6 +34,7 @@ export interface Member {
   nickname: string;
   thaiName: string;
   department: string;
+  year: number | null;
   profileCompletedAt: Date | null;
   policyVersion: string | null;
   policyAcceptedAt: Date | null;
@@ -61,6 +68,7 @@ export interface MemberRepository {
   revokeSession(sessionId: string): Promise<void>;
   find(id: string): Promise<Member | null>;
   saveProfile(id: string, input: ProfileInput): Promise<void>;
+  saveYear(id: string, year: number): Promise<void>;
   acknowledgePolicy(id: string, version: string): Promise<void>;
   list(): Promise<Member[]>;
   setStatus(actorId: string, id: string, status: AccessStatus): Promise<void>;

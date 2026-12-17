@@ -64,6 +64,12 @@ export function createMemberRepository(db: NodePgDatabase): MemberRepository {
         })
         .where(eq(members.id, id));
     },
+    async saveYear(id, year) {
+      await db
+        .update(members)
+        .set({ year, updatedAt: new Date() })
+        .where(eq(members.id, id));
+    },
     async acknowledgePolicy(id, version) {
       await db
         .update(members)

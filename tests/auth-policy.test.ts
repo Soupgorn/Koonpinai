@@ -24,6 +24,7 @@ const member: Member = {
   nickname: "Mild",
   thaiName: "มายด์",
   department: "Engineering",
+  year: null,
   profileCompletedAt: null,
   policyVersion: null,
   policyAcceptedAt: null,
@@ -86,6 +87,7 @@ test("profile validation rejects missing/oversized values without accepting iden
       nickname: " ",
       thaiName: "",
       department: "Engineering",
+      year: "1",
     }).success,
     false,
   );
@@ -93,6 +95,7 @@ test("profile validation rejects missing/oversized values without accepting iden
     nickname: " Mild ",
     thaiName: "มายด์",
     department: "Engineering",
+    year: "1",
     subject: "forged",
     role: "admin",
     status: "approved",
@@ -101,4 +104,14 @@ test("profile validation rejects missing/oversized values without accepting iden
   assert.equal("role" in value, false);
   assert.equal("status" in value, false);
   assert.equal("subject" in value, false);
+});
+test("study year is required and must be an integer from 1 to 4", () => {
+  const valid = { nickname: "Mild", thaiName: "", department: "Eng" };
+  assert.equal(profileInput.parse({ ...valid, year: "3" }).year, 3);
+  for (const year of ["", "0", "5", "2.5", "abc"])
+    assert.equal(
+      profileInput.safeParse({ ...valid, year }).success,
+      false,
+      `year ${JSON.stringify(year)} must be rejected`,
+    );
 });
