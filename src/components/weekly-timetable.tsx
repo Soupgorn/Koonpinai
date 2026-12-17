@@ -32,10 +32,11 @@ export function WeeklyTimetable({
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const day = selectedDay ?? local?.day ?? 1;
   const [selected, setSelected] = useState<ClassSession | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const openClass = (session: ClassSession, button: HTMLButtonElement) => {
     if (onEdit) onEdit(session, button);
-    else { opener.current = button; setSelected(session); }
+    else { opener.current = button; setSelected(session); setDetailsOpen(true); }
   };
   const currentIds = now
     ? getAvailability(friend, now).current.map((s) => s.id)
@@ -198,9 +199,9 @@ export function WeeklyTimetable({
         )}
       </div>
       <Dialog
-        open={!!selected}
+        open={detailsOpen}
         onOpenChange={(open) => {
-          if (!open) setSelected(null);
+          if (!open) setDetailsOpen(false);
         }}
       >
         <DialogContent onCloseAutoFocus={(event) => {

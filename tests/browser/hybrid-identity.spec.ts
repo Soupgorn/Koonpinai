@@ -274,3 +274,29 @@ test("timetable press feedback leaves event actions usable", async ({ page }, in
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(event).toBeFocused();
 });
+
+test("dialog exit retains its content and returns focus, including reduced motion", async ({ page }) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/my-timetable");
+    const trigger = page.getByRole("button", { name: "Set semester", exact: true });
+    await trigger.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Your semester" })).toBeVisible();
+    await dialog.evaluate(el => {
+      const target = el as HTMLElement & { exitSnapshot?: { title: string; animation: string } };
+      new MutationObserver(() => {
+        if (target.dataset.state === "closed") {
+          target.exitSnapshot = { title: target.querySelector("h2")?.textContent ?? "", animation: getComputedStyle(target).animationName };
+          (window as unknown as { dialogExit?: typeof target.exitSnapshot }).dialogExit = target.exitSnapshot;
+        }
+      }).observe(target, { attributes: true, attributeFilter: ["data-state"] });
+    });
+    await page.keyboard.press("Escape");
+    if (reducedMotion === "no-preference") {
+      await expect.poll(() => page.evaluate(() => (window as unknown as { dialogExit?: { title: string; animation: string } }).dialogExit)).toEqual({ title: "Your semester", animation: "dialog-leave" });
+    }
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  }
+});

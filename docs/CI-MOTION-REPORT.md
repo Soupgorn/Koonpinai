@@ -15,11 +15,12 @@ The UI uses Glacier Social light and Slate Focus dark through semantic tokens in
 
 ## Motion and accessibility
 
-Shared duration/easing tokens support login entrance, press feedback on buttons, filters, view/theme controls, day selectors and timetable events, card hover, dialog/menu arrival and existing React view transitions. Press feedback uses a 1px translation on press, releases without delaying the action, and is disabled for reduced motion. Reduced motion disables decorative motion. Tests cover reduced motion, system theme change with a dialog open, rapid filtering/search, unavailable native view transitions, clock updates, Escape/focus restoration to the triggering timetable event, and selected touch targets. The event-detail and personal-editor focus tests passed in Chromium on desktop and mobile. Axe runs in the preview browser suite; this is not an accessibility certification. Timetable editor tests use preview data, not production data.
+Shared duration/easing tokens support login entrance, press feedback on buttons, filters, view/theme controls, day selectors and timetable events, card hover, dialog/menu arrival, dialog exit and existing React view transitions. Press feedback uses a 1px translation on press, releases without delaying the action, and is disabled for reduced motion. Reduced motion disables decorative motion. Tests cover reduced motion, system theme change with a dialog open, rapid filtering/search, unavailable native view transitions, clock updates, Escape/focus restoration to the triggering timetable event, and selected touch targets. The event-detail and personal-editor focus tests passed in Chromium on desktop and mobile. Dialog exit preserves its content, releases focus after dismissal, and falls back to no animation for reduced motion. Axe runs in the preview browser suite; this is not an accessibility certification. Timetable editor tests use preview data, not production data.
 
 ## Checks and limitations
 
 - `npm run typecheck`, `npm run lint`, `npm test`: passed; 112 tests passed and two environment-dependent tests skipped.
+- Dialog and timetable editing regression checks: 6 passed in Chromium across desktop/mobile and normal/reduced motion.
 - Targeted Chromium press-feedback browser checks: 4 passed across desktop and mobile, including reduced motion and opening/closing a timetable event.
 - `npm run build`: passed after the press-feedback CSS changes.
 - Isolated auth browser suite: anonymous and synthesized-session scenarios passed on mobile and desktop. The first desktop authenticated run reached logout but timed out at 90 seconds; a 180-second focused retry passed in 53 seconds. A guard rejected a non-test database before execution.

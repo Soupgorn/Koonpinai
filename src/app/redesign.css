@@ -1481,8 +1481,11 @@ summary {
 .dialog-content {
   border-radius: 20px;
   overscroll-behavior: contain;
-  animation: dialog-arrive var(--motion-standard) var(--motion-ease-out);
 }
+.dialog-overlay[data-state="open"] { animation: dialog-overlay-in 160ms var(--motion-ease-out); }
+.dialog-overlay[data-state="closed"] { animation: dialog-overlay-out var(--motion-fast) var(--motion-ease-in); pointer-events: none; }
+.dialog-content[data-state="open"] { animation: dialog-arrive var(--motion-standard) var(--motion-ease-out); }
+.dialog-content[data-state="closed"] { animation: dialog-leave var(--motion-fast) var(--motion-ease-in); pointer-events: none; }
 .dialog-x {
   width: 44px;
   height: 44px;
@@ -1543,6 +1546,12 @@ summary {
   margin: 0;
   width: 70%;
   max-width: 220px;
+}
+@keyframes dialog-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dialog-leave {
+  from { opacity: 1; transform: translate(-50%, -50%); }
+  to { opacity: 0; transform: translate(-50%, calc(-50% + 4px)); }
 }
 @keyframes dialog-arrive {
   from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }

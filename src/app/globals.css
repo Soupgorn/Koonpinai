@@ -1128,7 +1128,6 @@ input[type="time"] {
   inset: 0;
   background: var(--overlay);
   z-index: 50;
-  animation: overlay-in 150ms ease-out;
 }
 .dialog-content {
   position: fixed;
@@ -1205,11 +1204,6 @@ input[type="time"] {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 24px;
-}
-@keyframes overlay-in {
-  from {
-    background: transparent;
-  }
 }
 .admin-heading {
   display: flex;
