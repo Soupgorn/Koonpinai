@@ -6,6 +6,7 @@ export function memberView(member: Member) {
     nickname: member.nickname,
     thaiName: member.thaiName,
     department: member.department,
+    year: member.year,
     displayName: member.displayName,
     profileComplete: !!member.profileCompletedAt,
     policyCurrent:

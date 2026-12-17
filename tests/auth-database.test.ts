@@ -67,6 +67,7 @@ test(
           nickname: "Mild",
           thaiName: "มายด์",
           department: "Engineering",
+          year: 1,
         });
         assert.equal(memberGate((await repository.find(first.id))!), "policy");
         await repository.acknowledgePolicy(first.id, POLICY_VERSION);
@@ -92,6 +93,7 @@ test(
           nickname: "Admin",
           thaiName: "",
           department: "Engineering",
+          year: 1,
         });
         await repository.acknowledgePolicy(admin.id, POLICY_VERSION);
         await tx.execute(

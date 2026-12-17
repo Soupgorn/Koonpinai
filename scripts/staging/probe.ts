@@ -40,7 +40,7 @@ export async function exerciseSyntheticAccounts(c:PoolClient,pool:Pool,f:Staging
   const socket=runtime.connection.stream;assert.ok(socket instanceof TLSSocket&&socket.authorized);assert.equal(socket.getProtocol(),'TLSv1.3');
  }finally{runtime.release();}
  const db=drizzle(pool),members=createMemberRepository(db),timetable=createTimetableRepository(db),checks:string[]=[];
- await members.saveProfile(a,{nickname:'Fixture A',thaiName:'ตัวอย่าง',department:'Synthetic only'});
+ await members.saveProfile(a,{nickname:'Fixture A',thaiName:'ตัวอย่าง',department:'Synthetic only',year:1});
  await c.query("UPDATE public.members SET policy_version='2026-10-21' WHERE id=$1",[a]);
  await assert.rejects(timetable.getOwn(a));await members.acknowledgePolicy(a,POLICY_VERSION);assert.equal(memberGate((await members.find(a))!),'allowed');
  assert.equal((await members.activeSession(f.sessions[0]))?.id,a);

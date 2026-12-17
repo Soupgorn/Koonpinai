@@ -38,6 +38,7 @@ export const members = pgTable(
     nickname: text("nickname").notNull().default(""),
     thaiName: text("thai_name").notNull().default(""),
     department: text("department").notNull().default(""),
+    year: smallint("study_year"),
     profileCompletedAt: timestamp("profile_completed_at", {
       withTimezone: true,
       mode: "date",
@@ -64,7 +65,10 @@ export const members = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [uniqueIndex("members_oidc_identity").on(t.issuer, t.subject)],
+  (t) => [
+    uniqueIndex("members_oidc_identity").on(t.issuer, t.subject),
+    check("members_study_year", sql`${t.year} IS NULL OR ${t.year} BETWEEN 1 AND 4`),
+  ],
 ).enableRLS();
 
 // One current weekly timetable per student. Historic terms are not overwritten

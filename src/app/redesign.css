@@ -1435,6 +1435,13 @@ html {
 .filters button span {
   font-variant-numeric: tabular-nums;
 }
+.year-filters {
+  flex-wrap: wrap;
+}
+.year-filters button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
 .section-title h2,
 .week-heading h2 {
   font-size: 19px;
@@ -1919,12 +1926,19 @@ html {
   position: absolute;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 6px 10px;
+  justify-content: flex-start;
   text-align: left;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 9px;
+}
+.horizontal-event strong,
+.horizontal-event > span,
+.horizontal-event > small {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .horizontal-now-line {
   position: absolute;
@@ -1986,6 +2000,12 @@ html {
 .timetable-import { max-height: 90dvh; overflow-y: auto; }
 .import-row { border: 0; border-top: 1px solid var(--border); padding: 14px 0 0; display: grid; gap: 12px; }
 .import-keep { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.import-progress { display: grid; gap: 8px; }
+.import-progress-track { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.import-progress-fill { height: 100%; background: var(--link); border-radius: inherit; transition: width 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .import-progress-fill { transition: none; }
+}
 
 /* Timetable review */
 .review-card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 20px; margin-block: 16px; }

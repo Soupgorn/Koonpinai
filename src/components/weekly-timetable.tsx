@@ -220,7 +220,7 @@ export function WeeklyTimetable({
       </div>
       ) : (
       <div className="horizontal-timetable-scroll timetable-view">
-        <div className="horizontal-timetable" style={{ minWidth: `${Math.max(760, hours * 96 + 88)}px` }}>
+        <div className="horizontal-timetable" style={{ minWidth: `${Math.max(760, hours * 120 + 88)}px` }}>
           <div className="horizontal-time-head">
             <span className="horizontal-corner">Day</span>
             <div className="horizontal-time-axis">
@@ -238,7 +238,7 @@ export function WeeklyTimetable({
             {WEEK_DAYS.map((d) => {
               const placed = placeOverlaps(daySessions(friend, d));
               const maxLanes = placed.reduce((m, item) => Math.max(m, item.lanes), 1);
-              const rowHeight = Math.max(1, maxLanes) * 84;
+              const rowHeight = Math.max(1, maxLanes) * 96 + 16;
               return (
                 <div
                   key={d}
@@ -267,10 +267,10 @@ export function WeeklyTimetable({
                           aria-label={`${s.name}, ${DAYS[d]} ${s.start} to ${s.end}, ${s.room}${currentIds.includes(s.id) ? ", ongoing" : ""}`}
                           className={`timetable-event horizontal-event course-${s.color} ${duration < 120 ? "short-event" : ""} ${currentIds.includes(s.id) ? "event-ongoing" : ""}`}
                           style={{
-                            left: `calc(${offsetPercent}% + 2px)`,
-                            width: `calc(${widthPercent}% - 4px)`,
-                            top: `calc(${(lane / lanes) * 100}% + 3px)`,
-                            height: `calc(${100 / lanes}% - 6px)`,
+                            left: `calc(${offsetPercent}% + 4px)`,
+                            width: `calc(${widthPercent}% - 8px)`,
+                            top: `calc(8px + 3px + ${lane} * ((100% - 16px) / ${lanes}))`,
+                            height: `calc((100% - 16px) / ${lanes} - 6px)`,
                           }}
                           onClick={(event) => openClass(s, event.currentTarget)}
                         >

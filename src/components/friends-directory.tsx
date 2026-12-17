@@ -14,6 +14,7 @@ import {
 import type { Availability, Friend } from "@/lib/types";
 import { getAvailability, localParts, nextLabel } from "@/lib/schedule";
 import { fixtureLabel } from "@/lib/display";
+import { YEARS, yearLabel } from "@/lib/year";
 import { useClock } from "./clock-provider";
 
 
@@ -132,6 +133,7 @@ export function FriendsDirectory({
   const { now } = useClock();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [year, setYear] = useState<number | "all">("all");
   const [view, setView] = useState<"grid" | "list">("grid");
   const entries = useMemo(
     () =>
@@ -145,10 +147,13 @@ export function FriendsDirectory({
   );
   const isFree = (entry: Entry) =>
     entry.status.kind === "free" || entry.status.kind === "upcoming";
-  const free = entries.filter(isFree).length;
-  const inClass = entries.filter((e) => e.status.kind === "in-class").length;
+  const inYear = (friend: Friend) => year === "all" || friend.year === year;
+  const yearEntries = entries.filter((e) => inYear(e.friend));
+  const free = yearEntries.filter(isFree).length;
+  const inClass = yearEntries.filter((e) => e.status.kind === "in-class").length;
   const shown = entries.filter(
     (entry) =>
+      inYear(entry.friend) &&
       (filter === "all" ||
         (filter === "free"
           ? isFree(entry)
@@ -231,7 +236,7 @@ export function FriendsDirectory({
             aria-label="Filter by availability"
           >
             {[
-              ["all", "Everyone", friends.length],
+              ["all", "Everyone", friends.filter(inYear).length],
               ["free", "Free now", free],
               ["class", "In class", inClass],
             ].map(([value, label, count]) => (
@@ -242,6 +247,27 @@ export function FriendsDirectory({
               >
                 {label}
                 <span>{now ? count : "–"}</span>
+              </button>
+            ))}
+          </div>
+          <div
+            className="filters year-filters"
+            role="group"
+            aria-label="Filter by year"
+          >
+            <button
+              aria-pressed={year === "all"}
+              onClick={() => setYear("all")}
+            >
+              All years
+            </button>
+            {YEARS.map((y) => (
+              <button
+                key={y}
+                aria-pressed={year === y}
+                onClick={() => setYear(y)}
+              >
+                {yearLabel(y)}
               </button>
             ))}
           </div>
@@ -266,11 +292,6 @@ export function FriendsDirectory({
             </button>
           </div>
         </div>
-        {(query || filter !== "all") && (
-          <p className="directory-caption" role="status">
-            {shown.length} {shown.length === 1 ? "friend" : "friends"} found
-          </p>
-        )}
         {!now ? (
           <div className="friend-grid directory-skeleton" aria-label="Loading availability" aria-busy="true">
             {Array.from({ length: 6 }, (_, i) => (
@@ -294,7 +315,9 @@ export function FriendsDirectory({
                 ? `No friends matching “${query}”`
                 : filter === "class"
                   ? "No confirmed classes right now."
-                  : !friends.length
+                  : filter === "all" && year !== "all"
+                    ? `No friends in ${yearLabel(year)} yet.`
+                    : !friends.length
                     ? "No friends yet."
                     : "No confirmed free time right now."}
             </h2>
@@ -303,6 +326,7 @@ export function FriendsDirectory({
               onClick={() => {
                 setQuery("");
                 setFilter("all");
+                setYear("all");
               }}
             >
               Show everyone
@@ -314,7 +338,7 @@ export function FriendsDirectory({
               <section aria-labelledby="free-heading">
                 <div className="section-title">
                   <h2 id="free-heading">
-                    Free now <span>{available.length} friends</span>
+                    Free now
                   </h2>
                 </div>
                 <div className="free-people">
@@ -331,7 +355,7 @@ export function FriendsDirectory({
               >
                 <div className="section-title">
                   <h2 id="class-heading">
-                    In class <span>{studying.length} friends</span>
+                    In class
                   </h2>
                 </div>
                 <div className="roster-head" aria-hidden="true">
@@ -355,7 +379,7 @@ export function FriendsDirectory({
               >
                 <div className="section-title">
                   <h2 id="other-heading">
-                    No current schedule <span>{other.length} friends</span>
+                    No current schedule
                   </h2>
                 </div>
                 <div className="class-roster">

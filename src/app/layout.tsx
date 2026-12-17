@@ -46,6 +46,7 @@ export default async function RootLayout({
         nickname: member.nickname || member.displayName,
         thaiName: member.thaiName,
         department: member.department,
+        year: member.year,
       }
     : undefined;
   return (

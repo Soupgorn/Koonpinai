@@ -43,6 +43,13 @@
       "when": 1797437172329,
       "tag": "0005_open_timetables",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797517595712,
+      "tag": "0006_study_year",
+      "breakpoints": true
     }
   ]
 }

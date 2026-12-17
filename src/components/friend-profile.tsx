@@ -10,6 +10,7 @@ import {
   nextLabel,
 } from "@/lib/schedule";
 import { fixtureLabel } from "@/lib/display";
+import { yearLabel } from "@/lib/year";
 import { useClock } from "./clock-provider";
 import { Avatar, DateDisplay, StatusBadge } from "./shared";
 import { WeeklyTimetable } from "./weekly-timetable";
@@ -74,7 +75,7 @@ export function FriendProfile({
               </>
             )}
           </Heading>
-          {!personal && <p>{friend.department} · KMITL</p>}
+          {!personal && <p>{friend.department} · {yearLabel(friend.year)} · KMITL</p>}
         </div>
         {personal ? controls : (
           !embedded && <DateDisplay />

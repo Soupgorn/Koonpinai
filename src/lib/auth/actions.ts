@@ -6,7 +6,7 @@ import { signIn, signOut } from "@/auth";
 import { getMemberRepository } from "@/db";
 import { requireAdmin, requireMember } from "./access";
 import { readAuthSettings } from "./settings";
-import { accessStatus, POLICY_VERSION, profileInput } from "./domain";
+import { accessStatus, POLICY_VERSION, profileInput, studyYear } from "./domain";
 export async function signInWithKmitl() {
   if (!readAuthSettings()) redirect("/login?error=Configuration");
   try {
@@ -28,7 +28,7 @@ export async function saveMemberProfile(
   const member = await requireMember();
   const parsed = profileInput.safeParse(
     Object.fromEntries(
-      ["nickname", "thaiName", "department"].map((k) => [k, form.get(k) ?? ""]),
+      ["nickname", "thaiName", "department", "year"].map((k) => [k, form.get(k) ?? ""]),
     ),
   );
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -40,6 +40,18 @@ export async function saveMemberProfile(
   revalidatePath("/", "layout");
   if (form.get("onboarding") === "true") redirect("/onboarding/policy");
   return { error: "", success: "Your profile has been saved." };
+}
+export async function saveStudyYear(year: number): Promise<FormState> {
+  const member = await requireMember();
+  const parsed = studyYear.safeParse(year);
+  if (!parsed.success) return { error: "Choose your year." };
+  try {
+    await getMemberRepository().saveYear(member.id, parsed.data);
+  } catch {
+    return { error: "Your year could not be saved. Try again." };
+  }
+  revalidatePath("/", "layout");
+  return { error: "", success: "Year saved." };
 }
 export async function acknowledgeSharingPolicy(
   _previous: FormState,

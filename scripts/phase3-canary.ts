@@ -72,7 +72,7 @@ export async function runIsolatedCanary(owner: Pool, initialRuntime: Pool, root:
     let member = await repo.find(memberId); assert.ok(member);
     assert.equal(member.role, "member"); assert.equal(member.status, "pending"); assert.equal(memberGate(member), "profile");
     check("Auth.js code flow + PKCE + encrypted session with real restricted Drizzle writes (OIDC mocked)");
-    await repo.saveProfile(memberId, { nickname: "Canary", thaiName: "ทดสอบ", department: "Synthetic programme" });
+    await repo.saveProfile(memberId, { nickname: "Canary", thaiName: "ทดสอบ", department: "Synthetic programme", year: 1 });
     member = await repo.find(memberId); assert.equal(memberGate(member!), "policy");
     await repo.acknowledgePolicy(memberId, "2026-10-21");
     member = await repo.find(memberId); assert.equal(memberGate(member!), "policy");
@@ -115,7 +115,7 @@ export async function runIsolatedCanary(owner: Pool, initialRuntime: Pool, root:
     repo = createMemberRepository(drizzle(owner));
     session = await (await f.request("/session")).json(); assert.equal(session.user.id, memberId);
     assert.equal((await owner.query("SELECT current_user AS role")).rows[0].role, "postgres");
-    await repo.saveProfile(memberId, { nickname: "Rollback canary", thaiName: "ทดสอบ", department: "Synthetic programme" });
+    await repo.saveProfile(memberId, { nickname: "Rollback canary", thaiName: "ทดสอบ", department: "Synthetic programme", year: 1 });
     check("Explicit postgres rollback after pool drain; encrypted JWT/session preserved; no grant changes");
     runtime = reconnectRuntime(); assertLocalCanaryTarget(runtime.options.host, runtime.options.port, runtime.options.database);
     assert.equal((await runtime.query("SELECT current_user AS role")).rows[0].role, "koonpinai_runtime");
