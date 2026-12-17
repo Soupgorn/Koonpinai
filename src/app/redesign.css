@@ -80,7 +80,7 @@ textarea {
   width: 44px;
 }
 .theme-options-trigger {
-  width: 28px;
+  width: 44px;
   color: var(--muted-foreground);
 }
 .theme-control button:hover {
