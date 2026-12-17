@@ -1453,8 +1453,20 @@ summary {
   border-radius: var(--radius);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .button { transition: transform var(--motion-press) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out); }
-  .button:active:not(:disabled) { transform: translateY(1px); }
+  .button,
+  .filters button,
+  .view-toggle button,
+  .theme-control > button,
+  .appearance-options button,
+  .day-selector button,
+  button.timetable-event,
+  button.agenda-event {
+    transition: transform var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out);
+  }
+  :is(.button, .filters button, .view-toggle button, .theme-control > button, .appearance-options button, .day-selector button, button.timetable-event, button.agenda-event):active:not(:disabled) {
+    transform: translateY(1px);
+    transition-duration: var(--motion-press);
+  }
 }
 .button-outline:hover:not(:disabled) {
   background: var(--surface-hover);

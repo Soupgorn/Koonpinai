@@ -223,3 +223,53 @@ test("availability badges use semantic fills with a visible label", async ({ pag
   await expect(inClass).toContainText("In class");
   await expect(inClass).toHaveCSS("background-color", "rgb(244, 236, 227)");
 });
+
+test("filter and theme controls provide motion-safe press feedback", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const controls = [
+    page.getByRole("group", { name: "Filter by availability" }).getByRole("button", { name: /Everyone/ }),
+    page.getByRole("button", { name: "Theme preferences" }),
+  ];
+  for (const control of controls) {
+    await expect(control).toBeEnabled();
+    const box = await control.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await page.mouse.down();
+    await expect.poll(() => control.evaluate(el => getComputedStyle(el).transform)).not.toBe("none");
+    await expect(control).toHaveCSS("transition-duration", /0\.1s/);
+    await page.mouse.up();
+    await expect.poll(() => control.evaluate(el => getComputedStyle(el).transform)).toBe("none");
+  }
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const control = controls[0];
+  const box = await control.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await expect(control).toHaveCSS("transform", "none");
+  await page.mouse.up();
+});
+
+test("timetable press feedback leaves event actions usable", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install({ time: new Date("2026-10-19T10:30:00+07:00") });
+  await page.goto("/friends/bean");
+  const event = page.locator(info.project.name === "mobile" ? ".agenda-event" : ".timetable-event").first();
+  await event.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+  await expect.poll(() => event.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest("button") === el;
+  })).toBe(true);
+  const box = await event.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await expect.poll(() => event.evaluate(el => getComputedStyle(el).transform)).not.toBe("none");
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

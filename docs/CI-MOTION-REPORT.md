@@ -15,12 +15,13 @@ The UI uses Glacier Social light and Slate Focus dark through semantic tokens in
 
 ## Motion and accessibility
 
-Shared duration/easing tokens support login entrance, button press, card hover, dialog/menu arrival and existing React view transitions. Reduced motion disables decorative motion. Tests cover reduced motion, system theme change with a dialog open, rapid filtering/search, unavailable native view transitions, clock updates, Escape/focus restoration and selected touch targets. Axe runs in the preview browser suite; this is not an accessibility certification. Timetable editor tests use preview data, not production data.
+Shared duration/easing tokens support login entrance, press feedback on buttons, filters, view/theme controls, day selectors and timetable events, card hover, dialog/menu arrival and existing React view transitions. Press feedback uses a 1px translation on press, releases without delaying the action, and is disabled for reduced motion. Reduced motion disables decorative motion. Tests cover reduced motion, system theme change with a dialog open, rapid filtering/search, unavailable native view transitions, clock updates, Escape/focus restoration and selected touch targets. Axe runs in the preview browser suite; this is not an accessibility certification. Timetable editor tests use preview data, not production data.
 
 ## Checks and limitations
 
 - `npm run typecheck`, `npm run lint`, `npm test`: passed; 112 tests passed and two environment-dependent tests skipped.
-- `npm run build`: passed after the latest UI changes.
+- Targeted Chromium press-feedback browser checks: 4 passed across desktop and mobile, including reduced motion and opening/closing a timetable event.
+- `npm run build`: passed after the press-feedback CSS changes.
 - Isolated auth browser suite: anonymous and synthesized-session scenarios passed on mobile and desktop. The first desktop authenticated run reached logout but timed out at 90 seconds; a 180-second focused retry passed in 53 seconds. A guard rejected a non-test database before execution.
 - `npm run test:e2e -- --workers=2`: 44 passed before subsequent focused tests and the touch-target adjustment; focused tests passed afterward.
 - Baseline and final preview screenshots: `/home/stars/.codex/visualizations/2026/12/09/01a25ae1-8712-7ba0-a5bb-1a69a3ea35ae/hybrid-ci/`. Screenshots are local fixture evidence, not production data. Fictional authenticated account, empty timetable and access-row screenshots are in its `auth-fixture/` directory.
