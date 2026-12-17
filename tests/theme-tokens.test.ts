@@ -97,3 +97,25 @@ test("all course identities retain their specified text and accent in both modes
     ));
   }
 });
+
+test("design documentation and color metadata match canonical theme tokens", () => {
+  const documentation = readFileSync(new URL("../docs/DESIGN.md", import.meta.url), "utf8");
+  const colorSection = documentation.split("colors:\n")[1].split("\ntypography:")[0];
+  const documented = Object.fromEntries(
+    Array.from(colorSection.matchAll(/^  ([\w-]+): '(#[0-9a-f]{6})'$/gm), ([, name, value]) => [name, value]),
+  );
+  const metadata = JSON.parse(readFileSync(new URL("../.impeccable/design.json", import.meta.url), "utf8")) as {
+    extensions: { colorMeta: Record<string, { canonical: string; tonalRamp: string[] }> };
+  };
+  assert.ok(Object.keys(documented).length >= 76, "documented palette is incomplete");
+  assert.deepEqual(Object.keys(metadata.extensions.colorMeta).sort(), Object.keys(documented).sort());
+  const light = tokens(":root");
+  const dark = tokens(".dark");
+  for (const [name, value] of Object.entries(documented)) {
+    const isDark = name.startsWith("dark-");
+    const tokenName = isDark ? name.slice(5) : name;
+    assert.equal((isDark ? dark : light)[tokenName]?.toLowerCase(), value, `${name} CSS`);
+    assert.equal(metadata.extensions.colorMeta[name].canonical, value, `${name} metadata`);
+    assert.equal(metadata.extensions.colorMeta[name].tonalRamp.length, 8, `${name} tonal ramp`);
+  }
+});

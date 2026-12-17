@@ -18,8 +18,8 @@ Shared duration/easing tokens support login entrance, button press, card hover, 
 
 ## Checks and limitations
 
-- `npm run typecheck`, `npm run lint`, `npm test`: passed; two environment-dependent unit tests skipped.
-- `npm run build`: passed before the last narrow CSS-only touch-target adjustment.
+- `npm run typecheck`, `npm run lint`, `npm test`: passed; 112 tests passed and two environment-dependent tests skipped.
+- `npm run build`: passed after the latest changes.
 - `npm run test:e2e -- --workers=2`: 44 passed before subsequent focused tests and the touch-target adjustment; focused tests passed afterward.
 - Baseline and final preview screenshots: `/home/stars/.codex/visualizations/2026/12/09/01a25ae1-8712-7ba0-a5bb-1a69a3ea35ae/hybrid-ci/`. Screenshots are local fixture evidence, not production data.
 - No authenticated browser run, live KMITL login, database migration, deployment or production write was performed. Real-data permissions and functional behavior therefore require independent verification in an authorized isolated environment.
@@ -28,4 +28,4 @@ Shared duration/easing tokens support login entrance, button press, card hover, 
 
 ## Working method
 
-The brief's supplied frontend design and web guidelines informed the palette, readable states, focus and reduced-motion checks. Existing React/Next, shared component and view-transition patterns were retained; local Playwright was used for browser verification. The installed Next.js layout guide was consulted. The TakayuStudio reference landing page was inspected, but its individual JavaScript-driven demonstrations were not independently verified; timings are the brief's project-specific values. Frontend-slides and React Native work were not applicable to this web UI. The task's remaining broader motion choreography and authenticated-state verification should not be inferred from the smoke checks above.
+The brief's supplied frontend design and web guidelines informed the palette, readable states, focus and reduced-motion checks. Existing React/Next, shared component and view-transition patterns were retained; local Playwright was used for browser verification. The installed Next.js layout guide was consulted. The TakayuStudio Fade + Slide demonstration was inspected in a browser: a short upward movement settles with opacity using an ease-out, with a static reduced-motion fallback. The implementation uses the brief's shorter project-specific distance and timing rather than copying the demonstration. Other individual demonstrations were not independently verified. Frontend-slides and React Native work were not applicable to this web UI. The task's remaining broader motion choreography and authenticated-state verification should not be inferred from the smoke checks above.
