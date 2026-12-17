@@ -10,7 +10,8 @@ The UI uses Glacier Social light and Slate Focus dark through semantic tokens in
 | Login, Friends, timetable, account, admin access | Firefox and WebKit, both themes, 390px, reduced motion | Local isolated preview smoke: theme token, rendering and page overflow; not a full functional suite. |
 | Friends search and semester dialog | Firefox and WebKit, normal and reduced motion, 390px | Local preview: search, Escape and focus restoration. |
 | Routes above at 320, 375, 430, 768, 1440 and 1920px | Chromium, both themes | `hybrid-identity.spec.ts`: page-overflow checks on six routes; not a substitute for inspecting every responsive state. |
-| Semester admin, production authorization and live SSO | Not verified with an authenticated account | Protected routes were not bypassed; fixture paths do not prove production authorization. |
+| Onboarding, account, approval, protected access and admin access | Synthesized sessions, disposable local PostgreSQL, Chromium desktop/mobile | Authenticated application paths tested with fictional users; database used a superuser, so this does not verify runtime-role RLS. Not live SSO. |
+| Semester admin, production authorization and live SSO | Not verified with an authenticated production-like account | Fixture paths do not prove production authorization. |
 
 ## Motion and accessibility
 
@@ -19,10 +20,11 @@ Shared duration/easing tokens support login entrance, button press, card hover, 
 ## Checks and limitations
 
 - `npm run typecheck`, `npm run lint`, `npm test`: passed; 112 tests passed and two environment-dependent tests skipped.
-- `npm run build`: passed after the latest changes.
+- `npm run build`: passed after the latest UI changes.
+- Isolated auth browser suite: anonymous and synthesized-session scenarios passed on mobile and desktop. The first desktop authenticated run reached logout but timed out at 90 seconds; a 180-second focused retry passed in 53 seconds. A guard rejected a non-test database before execution.
 - `npm run test:e2e -- --workers=2`: 44 passed before subsequent focused tests and the touch-target adjustment; focused tests passed afterward.
-- Baseline and final preview screenshots: `/home/stars/.codex/visualizations/2026/12/09/01a25ae1-8712-7ba0-a5bb-1a69a3ea35ae/hybrid-ci/`. Screenshots are local fixture evidence, not production data.
-- No authenticated browser run, live KMITL login, database migration, deployment or production write was performed. Real-data permissions and functional behavior therefore require independent verification in an authorized isolated environment.
+- Baseline and final preview screenshots: `/home/stars/.codex/visualizations/2026/12/09/01a25ae1-8712-7ba0-a5bb-1a69a3ea35ae/hybrid-ci/`. Screenshots are local fixture evidence, not production data. Fictional authenticated account, empty timetable and access-row screenshots are in its `auth-fixture/` directory.
+- Authenticated browser checks used synthetic sessions and fictional accounts in disposable loopback PostgreSQL. They did not contact the identity provider; the fixture database superuser bypassed RLS, so runtime-role database permissions remain unverified. No production database migration, deployment or production write was performed.
 - Small development-mode Chromium comparison (webpack, 1440×900, three alternating local preview runs): baseline search 122–140ms, updated 138–143ms; observed non-input layout shift approximately 0.055 baseline and 0.043 updated. This is neither a production benchmark nor Core Web Vitals. A follow-up observer attributed most observed shift to initial availability/skeleton and clock-content hydration; it is not zero and warrants further profiling on realistic data.
 - Firefox and WebKit needed an existing local browser-testing container because host libraries were unavailable; the cross-browser checks above are smoke checks only.
 
