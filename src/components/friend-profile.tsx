@@ -88,7 +88,7 @@ export function FriendProfile({
           </span>
         </p>
       )}
-      {personal && !sample && <p className="timetable-sharing">Sharing requires approval and current policy acknowledgement.</p>}
+      {personal && !sample && <p className="timetable-sharing">Sharing requires current policy acknowledgement.</p>}
       {friend.sessions.length > 0 && (status && now ? (
         <section className="schedule-summary" aria-label="Current availability">
           <div>

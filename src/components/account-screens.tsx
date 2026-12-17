@@ -136,10 +136,10 @@ export function SharingPolicy() {
         <div>
           <Users size={23} />
           <div>
-            <strong>Visible to approved users</strong>
+            <strong>Visible to other KMITL users</strong>
             <p>
               Your nickname, programme, classes, and classroom details will be
-              visible to other approved users.
+              visible to other KMITL users.
             </p>
           </div>
         </div>
@@ -169,7 +169,7 @@ export function SharingPolicy() {
             <strong>You control your timetable</strong>
             <p>
               Only you can add, edit or delete your classes. Administrators
-              manage account approval, not your timetable.
+              can suspend accounts, not edit your timetable.
             </p>
           </div>
         </div>

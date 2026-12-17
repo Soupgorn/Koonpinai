@@ -84,7 +84,7 @@ The cookie contains internal member/session IDs, issuer/subject and an absolute 
 
 ## Persistence and gates
 
-`members` uses a unique **(OIDC issuer, subject)** index. First login inserts a pending member. Subsequent logins update only verified identity display data and last-login time, preserving nickname, policy, approval and role. No provider token is persisted. `application_sessions` stores session IDs, member references, expiration and revocation timestamps.
+`members` uses a unique **(OIDC issuer, subject)** index. First login inserts a pending member, which becomes approved when it accepts the sharing policy (no administrator approval). Subsequent logins update only verified identity display data and last-login time, preserving nickname, policy, approval and role. No provider token is persisted. `application_sessions` stores session IDs, member references, expiration and revocation timestamps.
 
 Both account tables enable RLS with no policies. **RLS does not protect TRUNCATE or REFERENCES.** The explicitly approved account-grant remediation removed residual `TRUNCATE`/`TRIGGER`/`REFERENCES`/`MAINTAIN` grants from `anon` and `authenticated`; all their account-table/column rights are now absent. Production verification passed. The server still owns these tables and has BYPASSRLS/role/database-creation privileges, so server guards remain essential and least-privilege separation needs review. Never expose that credential to the browser. See [PostgreSQL row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html).
 

@@ -54,10 +54,10 @@ export function AdminDashboard({
         </p>
       )}
 
-      <section aria-label="Approved member timetables">
+      <section aria-label="Active member timetables">
         <div className="section-heading">
           <div>
-            <h2>Approved members</h2>
+            <h2>Active members</h2>
           </div>
         </div>
         {locked ? <AddClassesFirst /> : <div className="access-list">
@@ -79,7 +79,7 @@ export function AdminDashboard({
           ))}
           {!initialFriends.length && (
             <div className="empty-state">
-              <h3>No approved members yet.</h3>
+              <h3>No active members yet.</h3>
             </div>
           )}
         </div>}
