@@ -165,3 +165,18 @@ test("directory icon controls offer a 44px touch target", async ({ page }, info)
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("repeated filters keep focus and avoid stale links during motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install({ time: new Date("2026-10-20T10:30:00+07:00") });
+  await page.goto("/");
+  const search = page.getByRole("textbox", { name: "Search friends by nickname" });
+  await search.fill("Mild");
+  await expect(search).toBeFocused();
+  await expect(page.locator(".friend-card")).toHaveCount(1);
+  await search.fill("Bean");
+  await expect(search).toBeFocused();
+  await expect(page.locator(".friend-card")).toHaveCount(1);
+  await expect(page.locator(".friend-card")).toContainText("Bean");
+  await expect(page.getByText("Mild", { exact: true })).toHaveCount(0);
+});
