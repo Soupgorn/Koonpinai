@@ -50,6 +50,13 @@
       "when": 1797517595712,
       "tag": "0006_study_year",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797520787780,
+      "tag": "0007_study_year_grant",
+      "breakpoints": true
     }
   ]
 }
