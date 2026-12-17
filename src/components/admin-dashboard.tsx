@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import type { Friend } from "@/lib/types";
 import { Avatar } from "./shared";
-import { AdminNav } from "./semester-admin";
+import { AdminShell } from "./semester-admin";
 import { AddClassesFirst } from "./add-classes-first";
-
-
 import { Button } from "./ui/button";
+
 export function DemoNotice() {
   return (
     <div className="demo-notice">
@@ -31,36 +30,27 @@ export function AdminDashboard({
   sample?: boolean;
 }) {
   return (
-    <main id="main" className="main-container admin-page">
-      <Link className="back-link" href="/">
-        <ArrowLeft size={15} />
-        Friends dashboard
-      </Link>
-      <div className="admin-heading">
-        <div>
-          <h1>Admin dashboard</h1>
-        </div>
+    <AdminShell
+      current="/admin"
+      title="Admin dashboard"
+      sample={sample}
+      sampleNotice="Preview only · Sample members"
+      actions={
         <Button asChild variant="outline">
           <Link href="/admin/access">
             <ShieldCheck size={16} />
             Manage account access
           </Link>
         </Button>
-      </div>
-      <AdminNav current="/admin" />
-      {sample && (
-        <p className="preview-notice">
-          Preview only · Sample members
-        </p>
-      )}
-
+      }
+    >
       <section aria-label="Active member timetables">
         <div className="section-heading">
           <div>
             <h2>Active members</h2>
           </div>
         </div>
-        {locked ? <AddClassesFirst /> : <div className="access-list">
+        {locked ? <AddClassesFirst embedded /> : <div className="access-list">
           {initialFriends.map((friend) => (
             <Link
               key={friend.id}
@@ -84,6 +74,6 @@ export function AdminDashboard({
           )}
         </div>}
       </section>
-    </main>
+    </AdminShell>
   );
 }

@@ -393,3 +393,10 @@ The penguin and exact **Koonpinai** wordmark sit above **เวลาว่า�
 ## Database-first integration
 
 Glacier Social and Slate Focus tokens, fonts, penguin, compact page hierarchy, live clock, theme-aware login and motion preferences remain authoritative. Only the new owner editor styles extend those tokens. Existing members must acknowledge policy `2026-10-22-student-v3`; no acknowledgement is rewritten automatically. Student timetable storage is disabled honestly until the separately reviewed migration is applied. PDF import and semester controls follow the current application implementation.
+
+## Standardized Components & Layout Conventions
+
+- **Timetable Typography & Orientation:** Weekly grids (`vertical` and `horizontal`), mobile agendas, and class detail dialogs use `--font-timetable` (`"Noto Sans Thai Variable", sans-serif`) with `tabular-nums`. The orientation switcher (`Vertical` / `Horizontal`) persists locally under `koonpinai-timetable-orientation` (default `vertical`, validated on read). Below `900px`, both desktop orientations and the orientation toolbar collapse cleanly to the mobile day agenda.
+- **Segmented Controls:** `.filters`, `.view-toggle`, `.timetable-orientation-control`, and mobile `.day-selector` share a `var(--surface)` tray (`border-radius: var(--radius)`, `padding: 3px`) with `var(--card)` active items (`box-shadow: 0 1px 3px #00000012`) and no `ViewTransition` list-morph wrappers.
+- **Shared Admin Shell:** `/admin`, `/admin/access`, and `/admin/semester` share `AdminShell` (`main.admin-page`, `Friends dashboard` back-link, `.admin-heading`, and 3-link `AdminNav`). Semester forms use `.admin-stack` (`max-width: 720px`, `gap: 20px`) and `.admin-form-card` (`padding: 24px`, `gap: 16px`) with semantic `.semester-confirm` warning surfaces.
+- **Visual & Computed Regression Testing:** Playwright assertions in `tests/browser/frontend-quality-audit.spec.ts` verify sticky header positioning, Grid/List card geometry, `Noto Sans Thai Variable` font loading, `900px` breakpoint parity, `AdminShell` consistency, Axe WCAG AA compliance, and `toHaveScreenshot` visual baselines in both Light and Dark modes.

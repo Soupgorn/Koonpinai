@@ -176,6 +176,27 @@ html {
 }
 .view-toggle {
   flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px;
+  gap: 2px;
+}
+.view-toggle button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--muted-foreground);
+  background: transparent;
+}
+.view-toggle button:hover:not([aria-pressed="true"]) {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+.view-toggle button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px #00000012;
 }
 .friend-card {
   box-shadow: none;
@@ -226,16 +247,20 @@ html {
   color: var(--status-neutral-foreground);
   background: var(--status-neutral);
 }
+.friend-list {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
 .friend-list .free-people {
   grid-template-columns: 1fr;
 }
 .friend-list .free-person {
   grid-column: auto;
-  border-right: 0;
-  border-bottom: 1px solid var(--border);
-}
-.friend-list .free-person:last-child {
-  border-bottom: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
 }
 .directory-caption {
   padding: 0;
@@ -251,6 +276,11 @@ html {
 .back-link {
   min-height: 44px;
   margin-bottom: 20px;
+}
+.back-link:hover {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .schedule-summary p {
   flex-wrap: wrap;
@@ -543,15 +573,13 @@ html {
 .access-row select {
   min-height: 44px;
   border: 1px solid var(--input-border);
-  border-radius: 8px;
-  padding: 7px;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  padding: 8px 12px;
 }
 @media (max-width: 1150px) {
-  html {
-  scroll-padding-top: 84px;
-}
-
-.topbar {
+  .topbar {
     gap: 20px;
     padding: 0 30px;
   }
@@ -572,11 +600,7 @@ html {
   body {
     padding-bottom: 78px;
   }
-  html {
-  scroll-padding-top: 84px;
-}
-
-.topbar {
+  .topbar {
     height: 76px;
     padding: 0 21px;
     gap: 12px;
@@ -928,7 +952,7 @@ html {
     font-size: 11px;
   }
   .day-selector {
-    background: var(--card);
+    background: var(--surface);
     padding: 7px;
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -1058,11 +1082,7 @@ html {
   }
 }
 @media (max-width: 360px) {
-  html {
-  scroll-padding-top: 84px;
-}
-
-.topbar {
+  .topbar {
     padding: 0 15px;
     gap: 7px;
   }
@@ -1481,6 +1501,7 @@ html {
   .button,
   .filters button,
   .view-toggle button,
+  .timetable-orientation-btn,
   .theme-control > button,
   .appearance-options button,
   .day-selector button,
@@ -1488,7 +1509,7 @@ html {
   button.agenda-event {
     transition: transform var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out);
   }
-  :is(.button, .filters button, .view-toggle button, .theme-control > button, .appearance-options button, .day-selector button, button.timetable-event, button.agenda-event):active:not(:disabled) {
+  :is(.button, .filters button, .view-toggle button, .timetable-orientation-btn, .theme-control > button, .appearance-options button, .day-selector button, button.timetable-event, button.agenda-event):active:not(:disabled) {
     transform: translateY(1px);
     transition-duration: var(--motion-press);
   }
@@ -1589,8 +1610,7 @@ html {
 ::view-transition {
   pointer-events: none;
 }
-::view-transition-group(.friend-identity),
-::view-transition-group(.directory-change) {
+::view-transition-group(.friend-identity) {
   animation-duration: var(--motion-layout);
   animation-timing-function: var(--motion-ease-smooth);
 }
@@ -1605,18 +1625,10 @@ html {
   display: none;
 }
 @media (max-width: 1100px) {
-  html {
-  scroll-padding-top: 84px;
-}
-
-.topbar { gap: 20px; }
+  .topbar { gap: 20px; }
 }
 @media (max-width: 760px) {
-  html {
-  scroll-padding-top: 84px;
-}
-
-.topbar {
+  .topbar {
     height: 72px;
     padding-inline: 20px;
     gap: 10px;
@@ -1660,7 +1672,7 @@ html {
   .main-container { padding-inline: 16px; }
   .dashboard .page-heading h1 { font-size: 26px; }
   .free-person { gap: 9px; padding-inline: 12px; }
-  .free-person .avatar { width: 34px; height: 38px; }
+  .free-person .avatar { width: 36px; height: 36px; }
   .free-person > svg { display: none; }
   .window strong { font-size: 14px; }
 }
@@ -1708,11 +1720,7 @@ html {
   .workspace-heading .date-display > div > span { display: block; max-width: 150px; margin-top: 3px; }
 }
 @media (max-width: 360px) {
-  html {
-  scroll-padding-top: 84px;
-}
-
-.topbar { padding-inline: 16px; gap: 6px; }
+  .topbar { padding-inline: 16px; gap: 6px; }
   .brand .brand-logo { font-size: 16px; gap: 4px; }
   .brand-logo .brand-mark { width: 42px; height: 28px; }
   .topbar .fixture-badge { left: 62px; }
@@ -1758,36 +1766,35 @@ html {
 .timetable-orientation-control {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--secondary);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface);
   border: 1px solid var(--border);
 }
 .timetable-orientation-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 9px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 90ms ease;
 }
-.timetable-orientation-btn:hover {
+.timetable-orientation-btn:hover:not([aria-pressed="true"]) {
+  background: var(--surface-hover);
   color: var(--foreground);
-}
-.timetable-orientation-btn:active {
-  transform: scale(0.98);
 }
 .timetable-orientation-btn.active {
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 3px #00000012;
 }
 
 .timetable-view {
@@ -1887,6 +1894,9 @@ html {
 .horizontal-day-label.today {
   color: var(--link);
 }
+.horizontal-day-row.today-row .horizontal-day-label {
+  background: color-mix(in srgb, var(--today) 45%, var(--card));
+}
 .horizontal-day-label small {
   font-size: 10.5px;
   font-weight: 600;
@@ -1926,8 +1936,9 @@ html {
   pointer-events: none;
 }
 
-@media (max-width: 760px) {
-  .timetable-toolbar {
+@media (max-width: 900px) {
+  .timetable-toolbar,
+  .horizontal-timetable-scroll {
     display: none;
   }
 }
@@ -1955,6 +1966,9 @@ html {
 .overlap-review { background: var(--warning-surface); border: 1px solid var(--warning-border); border-radius: 8px; padding: 14px; }
 .overlap-review p { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; overflow-wrap: anywhere; }
 .overlap-review label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+@media (max-width: 520px) {
+  .timetable-form-pair { grid-template-columns: 1fr; }
+}
 @media (max-width: 600px) {
  .timetable-manager .profile-hero > .timetable-tools { flex: 0 0 100%; }
  .timetable-manager .profile-hero .profile-title { flex-basis: 100%; }
@@ -1981,3 +1995,95 @@ html {
 .review-edited { display: inline-block; margin-left: 6px; font-weight: 700; font-style: normal; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .review-actions .field { flex: 1 1 240px; }
+
+/* Standardized settings actions and shared Admin shell / Semester cards */
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.settings-actions .approval-help {
+  margin: 0;
+}
+.admin-heading {
+  margin-bottom: 20px;
+}
+.admin-heading p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.admin-subnav {
+  margin: 0 0 24px;
+}
+.preview-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.admin-stack {
+  display: grid;
+  gap: 20px;
+  max-width: 720px;
+  padding-bottom: 48px;
+}
+.admin-form-card {
+  margin: 0;
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+.admin-card-head {
+  display: grid;
+  gap: 6px;
+}
+.admin-card-head p,
+.admin-form-card .help {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+}
+.admin-form-card .field {
+  margin: 0;
+}
+.admin-form-card .form-notice,
+.admin-form-card .form-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  margin: 0;
+}
+.admin-form-card .form-notice {
+  background: var(--surface);
+  color: var(--link);
+}
+.admin-form-card .form-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.semester-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-surface);
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.semester-confirm input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}

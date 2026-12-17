@@ -238,7 +238,7 @@ export function WeeklyTimetable({
             {WEEK_DAYS.map((d) => {
               const placed = placeOverlaps(daySessions(friend, d));
               const maxLanes = placed.reduce((m, item) => Math.max(m, item.lanes), 1);
-              const rowHeight = Math.max(1, maxLanes) * 76;
+              const rowHeight = Math.max(1, maxLanes) * 84;
               return (
                 <div
                   key={d}
