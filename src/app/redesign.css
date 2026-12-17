@@ -203,7 +203,7 @@ textarea {
   font-weight: 600;
   line-height: 1.5;
   padding: 4px 8px;
-  border-radius: 5px;
+  border-radius: 8px;
   width: fit-content;
   white-space: nowrap;
 }
@@ -1103,14 +1103,7 @@ textarea {
   text-align: left;
 }
 .window .status-badge {
-  padding: 0;
-  background: transparent;
-  color: inherit;
   align-self: flex-end;
-  font-size: 11px;
-}
-.window .status-dot {
-  display: none;
 }
 .week-heading {
   display: flex;
@@ -1169,9 +1162,6 @@ textarea {
   .week-heading .timezone-note {
     display: block;
     margin-top: 8px;
-  }
-  .window .status-badge {
-    font-size: 10px;
   }
 }
 @media (max-width: 760px) {

@@ -210,3 +210,16 @@ test("loading skeleton uses the same card geometry and is static in reduced moti
   });
   expect(result).toEqual({ radius: "16px", border: "1px", animation: "none" });
 });
+
+test("availability badges use semantic fills with a visible label", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-20T10:30:00+07:00") });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+  const free = page.locator(".friend-card .status-free").first();
+  const inClass = page.locator(".friend-card .status-in-class").first();
+  await expect(free).toBeVisible();
+  await expect(free).toContainText("Free now");
+  await expect(free).toHaveCSS("background-color", "rgb(227, 240, 236)");
+  await expect(inClass).toContainText("In class");
+  await expect(inClass).toHaveCSS("background-color", "rgb(244, 236, 227)");
+});
