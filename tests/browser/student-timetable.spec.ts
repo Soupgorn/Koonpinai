@@ -92,3 +92,12 @@ test("semester dates validate and retired PDF URLs remain absent", async ({ page
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
   }
 });
+
+test("My Timetable year picker sets the study year in preview without a server round trip", async ({ page }) => {
+  await page.goto("/my-timetable");
+  const year = page.getByLabel("Your year");
+  await expect(year).toBeVisible();
+  await year.selectOption("3");
+  await expect(year).toHaveValue("3");
+  await expect(year.locator("option:checked")).toHaveText("Year 3");
+});

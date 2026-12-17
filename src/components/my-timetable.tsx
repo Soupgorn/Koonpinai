@@ -8,6 +8,8 @@ import { DAYS, WEEK_DAYS } from "@/lib/schedule";
 import { conflicts, courseColor, entryInput, importInput, sameClass, termInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
 import { deleteTimetableEntry, importTimetableEntries, saveTimetableEntry, saveTimetableTerm } from "@/lib/timetable/actions";
 import { TimetableImport, type ReviewedClass } from "./timetable-import";
+import { saveStudyYear } from "@/lib/auth/actions";
+import { YEARS, yearLabel } from "@/lib/year";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
@@ -24,6 +26,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [yearError, setYearError] = useState("");
   const [pending, transition] = useTransition();
   const revision = current.timetable?.revision ?? 0;
   const ready = sample || current.timetable?.storageReady !== false;
@@ -37,6 +40,23 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
   }
   function run(task: () => Promise<TimetableResult>, message: string) {
     setError(""); transition(async () => { try { apply(await task(), message); } catch { setError("The request did not complete. Check your connection and try again."); } });
+  }
+  function changeYear(value: string) {
+    const year = Number(value);
+    const previous = current.year;
+    setCurrent(p => ({ ...p, year }));
+    setYearError("");
+    if (sample) return;
+    transition(async () => {
+      try {
+        const result = await saveStudyYear(year);
+        if (result.error) { setCurrent(p => ({ ...p, year: previous })); setYearError(result.error); return; }
+        setNotice(result.success ?? "");
+      } catch {
+        setCurrent(p => ({ ...p, year: previous }));
+        setYearError("Your year could not be saved. Try again.");
+      }
+    });
   }
   function preview(sessions = current.sessions, semester = current.semester!): TimetableResult {
     return { error: "", snapshot: { semester, sessions, revision: revision + 1, updatedAt: new Date().toISOString(), semesterFixed: current.timetable?.semesterFixed ?? false } };
@@ -76,7 +96,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
       return "";
     } catch { return "The request did not complete. Check your connection and try again."; }
   }
-  const view = { ...current, ...(sample ? { ...profile, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
+  const view = { ...current, ...(sample ? { ...profile, year: current.year, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
   return <main id="main" className="main-container timetable-manager">
     {!ready && <div className="form-error" role="status"><strong>Saving classes is unavailable.</strong></div>}
     {!current.sessions.length && <p className="form-notice" role="status">Add at least one class to this semester to see your friends&apos; timetables.</p>}
@@ -84,6 +104,13 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
     <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
       {!current.timetable?.semesterFixed && <Button variant="outline" disabled={!ready} onClick={event => { opener.current = event.currentTarget; setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); setEditorOpen(true); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>}
       <Button variant="outline" disabled={!ready || !current.semester} onClick={event => { editing(); opener.current = event.currentTarget; }}><Plus size={16} />Add class</Button>
+      <label className="field year-picker"><span>Your year</span>
+        <select value={current.year ?? ""} disabled={pending} onChange={e => changeYear(e.target.value)}>
+          <option value="" disabled>Choose year</option>
+          {YEARS.map(y => <option key={y} value={y}>{yearLabel(y)}</option>)}
+        </select>
+        {yearError && <small className="form-error" role="alert">{yearError}</small>}
+      </label>
       <TimetableImport disabled={!ready || !current.semester} existing={current.sessions} onSave={importClasses} />
     </div>} />
     {current.timetable?.updatedAt && <p className="help timetable-updated">{sample ? "Preview changed" : "Last saved"} <time dateTime={current.timetable.updatedAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(current.timetable.updatedAt))}</time> · Bangkok time</p>}
