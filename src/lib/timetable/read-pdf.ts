@@ -1,4 +1,4 @@
-import { CELL_NAMES, extractJpegs, findCells, parseRow, type Cells, type ImportedClass } from "./import";
+import { CELL_NAMES, extractJpegs, findCells, parseRow, readCell, type Cells, type ImportedClass, type Model } from "./import";
 
 /** Runs entirely in the browser: the PDF is never uploaded. */
 export async function readTimetablePdf(file: File, progress: (percent: number) => void): Promise<ImportedClass[]> {
@@ -17,21 +17,28 @@ export async function readTimetablePdf(file: File, progress: (percent: number) =
   const total = lists.reduce((n, list) => n + list.rows.length, 0);
   if (!total) throw new Error("No class list found. Choose the unedited timetable PDF downloaded from KMITL.");
   const { createWorker, PSM } = await import("tesseract.js");
-  const worker = await createWorker(["tha", "eng"], 1, { workerPath: "/ocr/worker.min.js", corePath: "/ocr/core", langPath: "/ocr/lang", workerBlobURL: false });
+  const languages: Record<Model, string[]> = { mixed: ["tha", "eng"], thai: ["tha"], latin: ["eng"] };
+  const workers = {} as Record<Model, Awaited<ReturnType<typeof createWorker>>>;
   const cell = document.createElement("canvas");
   try {
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
+    for (const model of Object.keys(languages) as Model[]) {
+      workers[model] = await createWorker(languages[model], 1, { workerPath: "/ocr/worker.min.js", corePath: "/ocr/core", langPath: "/ocr/lang", workerBlobURL: false });
+      await workers[model].setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
+    }
     const classes: ImportedClass[] = [];
     let done = 0;
     for (const { canvas, rows } of lists) {
       for (const row of rows) {
         const cells = {} as Cells;
         for (const name of CELL_NAMES) {
-          // Twice the size: small text such as "(ECC)" is otherwise misread.
+          // Twice the size: measured best on real files (1x and 3x both misread more).
           const box = row[name];
           cell.width = box.width * 2; cell.height = box.height * 2;
           cell.getContext("2d")!.drawImage(canvas, box.left, box.top, box.width, box.height, 0, 0, cell.width, cell.height);
-          cells[name] = (await worker.recognize(cell)).data.text;
+          cells[name] = await readCell(name, async model => {
+            const { data } = await workers[model].recognize(cell, {}, { text: true, blocks: true });
+            return { text: data.text, words: (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))) };
+          });
         }
         classes.push(...parseRow(cells));
         progress(Math.round((++done / total) * 100));
@@ -39,6 +46,6 @@ export async function readTimetablePdf(file: File, progress: (percent: number) =
     }
     return classes;
   } finally {
-    await worker.terminate();
+    await Promise.all(Object.values(workers).map(w => w.terminate()));
   }
 }

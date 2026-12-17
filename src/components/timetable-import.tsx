@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { AlertTriangle, FileUp } from "lucide-react";
-import type { ImportedClass } from "@/lib/timetable/import";
+import { doubtful, type ImportedClass } from "@/lib/timetable/import";
 import { readTimetablePdf } from "@/lib/timetable/read-pdf";
 import { conflicts } from "@/lib/timetable/model";
 import type { ClassSession, Day } from "@/lib/types";
@@ -35,6 +35,7 @@ export function TimetableImport({ disabled, existing, onSave }: {
   const [error, setError] = useState("");
   const busy = progress !== null || saving;
   const kept = rows.filter(r => r.keep);
+  const unsure = kept.filter(r => doubtful(r).length).length;
   const overlapping = kept.filter((a, i) => a.day !== null && [...existing, ...kept.slice(0, i)].some(b =>
     b.day !== null && conflicts({ ...a, day: a.day! }, { ...b, day: b.day })
     && !(a.name === b.name && a.start === b.start && a.end === b.end)));
@@ -64,9 +65,10 @@ export function TimetableImport({ disabled, existing, onSave }: {
         <form onSubmit={save} className="timetable-editor-form">
           <label className="field"><span>Timetable PDF</span><input type="file" accept="application/pdf" disabled={busy} onChange={e => void read(e.target.files?.[0])} /></label>
           {progress !== null && <p role="status">Reading timetable… {progress}%</p>}
-          {!!rows.length && <p className="help">Check each class against your PDF before saving.</p>}
+          {!!rows.length && <p className="help">Check each class against your PDF before saving.{unsure > 0 && ` ${unsure} ${unsure === 1 ? "class has" : "classes have"} details that could not be read with certainty.`}</p>}
           {rows.map((r, i) => <fieldset key={i} className="import-row" disabled={saving}>
             <label className="import-keep"><input type="checkbox" checked={r.keep} onChange={e => update(i, { keep: e.target.checked })} />Class {i + 1}</label>
+            {r.keep && !!doubtful(r).length && <p className="form-error"><AlertTriangle size={14} /> Check {doubtful(r).join(", ")}.</p>}
             {r.keep && <ClassFields row={r} onChange={change => update(i, change)} />}
           </fieldset>)}
           {!!overlapping.length && <div className="overlap-review"><p><AlertTriangle size={16} />{overlapping.length} selected {overlapping.length === 1 ? "class overlaps" : "classes overlap"} another class.</p><label><input type="checkbox" checked={allowOverlap} onChange={e => { setAllowOverlap(e.target.checked); setError(""); }} />Keep overlaps in my timetable</label></div>}
