@@ -26,7 +26,7 @@ test("overlap detection preserves adjacent sessions and consistent course identi
   assert.equal(courseColor("", "พีชคณิต"), courseColor("", "พีชคณิต"));
 });
 test("saved empty timetable means free, missing timetable stays unknown, term and Bangkok boundaries remain exact", () => {
-  const f: Friend = { id: randomUUID(), nickname: "Fixture", thaiName: "", department: "", initials: "F", avatar: 0, semester: { name: "1", start: "2026-08-01", end: "2026-12-31" }, sessions: [], published: true, timetable: { revision: 1, updatedAt: null, storageReady: true } };
+  const f: Friend = { id: randomUUID(), nickname: "Fixture", thaiName: "", department: "", year: null, initials: "F", avatar: 0, semester: { name: "1", start: "2026-08-01", end: "2026-12-31" }, sessions: [], published: true, timetable: { revision: 1, updatedAt: null, storageReady: true } };
   const now = new Date("2026-10-23T01:45:00Z");
   assert.equal(getAvailability(f, now).kind, "free");
   assert.equal(getAvailability({ ...f, published: false }, now).kind, "no-schedule");

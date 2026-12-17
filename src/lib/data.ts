@@ -98,6 +98,7 @@ const friend = (
   thaiName: string,
   initials: string,
   avatar: number,
+  year: number | null,
   sessions: ClassSession[],
   department = "Computer Engineering",
 ): Friend => ({
@@ -106,19 +107,21 @@ const friend = (
   thaiName,
   initials,
   avatar,
+  year,
   department,
   sessions,
   semester,
   published: !!sessions.length,
 });
 export const friends: Friend[] = [
-  friend("bean", "Bean", "บีน", "B", 0, sampleSessions),
+  friend("bean", "Bean", "บีน", "B", 0, 1, sampleSessions),
   friend(
     "mild",
     "Mild",
     "มายด์",
     "M",
     1,
+    2,
     [
       c("m1", 1, "09:00", "12:00", "Design Thinking", "02206012", "AAD 302", 3),
       c(
@@ -144,7 +147,7 @@ export const friends: Friend[] = [
     ],
     "Design & Architecture",
   ),
-  friend("ton", "Ton", "ต้น", "T", 2, [
+  friend("ton", "Ton", "ต้น", "T", 2, 3, [
     c("t1", 2, "09:00", "12:00", "Computer Networks", "01076107", "ECC 701", 4),
     c("t2", 2, "13:00", "16:00", "Operating Systems", "01076109", "ECC 703", 0),
     c(
@@ -164,6 +167,7 @@ export const friends: Friend[] = [
     "Ploy",
     "พลอย",
     "P",
+    3,
     3,
     [
       c(
@@ -199,7 +203,7 @@ export const friends: Friend[] = [
     ],
     "Business Administration",
   ),
-  friend("earth", "Earth", "เอิร์ธ", "E", 4, [
+  friend("earth", "Earth", "เอิร์ธ", "E", 4, 4, [
     c("e1", 2, "10:00", "12:00", "Database Systems", "01076105", "ECC 702", 2),
     c(
       "e2",
@@ -222,7 +226,7 @@ export const friends: Friend[] = [
       4,
     ),
   ]),
-  friend("nam", "Nam", "น้ำ", "N", 5, [
+  friend("nam", "Nam", "น้ำ", "N", 5, 1, [
     c(
       "n1",
       2,
@@ -250,6 +254,7 @@ export const friends: Friend[] = [
     "Win",
     "วิน",
     "W",
+    1,
     1,
     [
       c(
@@ -285,7 +290,7 @@ export const friends: Friend[] = [
     ],
     "Mechanical Engineering",
   ),
-  friend("fah", "Fah", "ฟ้า", "F", 3, [
+  friend("fah", "Fah", "ฟ้า", "F", 3, 1, [
     c(
       "f1",
       1,
@@ -317,7 +322,7 @@ export const friends: Friend[] = [
       1,
     ),
   ]),
-  friend("oak", "Oak", "โอ๊ค", "O", 2, [
+  friend("oak", "Oak", "โอ๊ค", "O", 2, 2, [
     c("o1", 2, "09:00", "12:00", "Digital Systems", "01076102", "ECC 503", 5),
     c(
       "o2",
@@ -338,6 +343,7 @@ export const friends: Friend[] = [
     "มิ้นท์",
     "M",
     5,
+    4,
     [
       c(
         "mi1",
@@ -354,7 +360,7 @@ export const friends: Friend[] = [
     ],
     "Applied Science",
   ),
-  friend("june", "June", "จูน", "J", 0, [
+  friend("june", "June", "จูน", "J", 0, 3, [
     c(
       "j1",
       2,
@@ -386,5 +392,5 @@ export const friends: Friend[] = [
       1,
     ),
   ]),
-  friend("peak", "Peak", "พีค", "P", 4, []),
+  friend("peak", "Peak", "พีค", "P", 4, null, []),
 ];

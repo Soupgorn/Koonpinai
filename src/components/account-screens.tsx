@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { YEARS, yearLabel } from "@/lib/year";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { AppearanceSettings } from "./theme-provider";
 import { Button } from "./ui/button";
@@ -110,6 +111,23 @@ export function Onboarding() {
             value={draft.department}
             onChange={(e) => setDraft({ ...draft, department: e.target.value })}
           />
+        </label>
+        <label className="field">
+          <span>Year</span>
+          <select
+            required
+            value={draft.year ?? ""}
+            onChange={(e) => setDraft({ ...draft, year: Number(e.target.value) })}
+          >
+            <option value="" disabled>
+              Choose year
+            </option>
+            {YEARS.map((y) => (
+              <option key={y} value={y}>
+                {yearLabel(y)}
+              </option>
+            ))}
+          </select>
         </label>
         <p className="help">
           Use fictional details in this preview.
@@ -295,6 +313,23 @@ export function AccountSettings() {
                 setDraft({ ...draft, department: e.target.value })
               }
             />
+          </label>
+          <label className="field">
+            <span>Year</span>
+            <select
+              required
+              value={draft.year ?? ""}
+              onChange={(e) => setDraft({ ...draft, year: Number(e.target.value) })}
+            >
+              <option value="" disabled>
+                Choose year
+              </option>
+              {YEARS.map((y) => (
+                <option key={y} value={y}>
+                  {yearLabel(y)}
+                </option>
+              ))}
+            </select>
           </label>
           <Button className="settings-save" type="submit">
             Update preview profile

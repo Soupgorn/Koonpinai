@@ -18,6 +18,7 @@ import {
   saveMemberProfile,
 } from "@/lib/auth/actions";
 import { POLICY_VERSION } from "@/lib/auth/domain";
+import { YEARS, yearLabel } from "@/lib/year";
 import { Button } from "./ui/button";
 import { AppearanceSettings } from "./theme-provider";
 
@@ -26,6 +27,7 @@ export type MemberView = {
   nickname: string;
   thaiName: string;
   department: string;
+  year: number | null;
   displayName: string;
   profileComplete: boolean;
   policyCurrent: boolean;
@@ -96,6 +98,19 @@ export function MemberProfileForm({
           maxLength={80}
           defaultValue={member.department}
         />
+      </label>
+      <label className="field">
+        <span>Year</span>
+        <select required name="year" defaultValue={member.year ?? ""}>
+          <option value="" disabled>
+            Choose year
+          </option>
+          {YEARS.map((y) => (
+            <option key={y} value={y}>
+              {yearLabel(y)}
+            </option>
+          ))}
+        </select>
       </label>
       {state.error && (
         <p className="form-error" role="alert">

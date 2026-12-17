@@ -21,6 +21,7 @@ export interface Friend {
   thaiName: string;
   initials: string;
   department: string;
+  year: number | null;
   avatar: number;
   semester: Semester | null;
   sessions: ClassSession[];

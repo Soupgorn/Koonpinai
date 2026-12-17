@@ -5,6 +5,7 @@ type PreviewProfile = {
   nickname: string;
   thaiName: string;
   department: string;
+  year: number | null;
 };
 type PreviewState = {
   profile: PreviewProfile;
@@ -27,6 +28,7 @@ export function PersonalPreviewProvider({
       nickname: "June",
       thaiName: "จูน",
       department: "Computer Engineering",
+      year: 3,
     },
   );
   const [policyAccepted, setPolicyAccepted] = useState(false);

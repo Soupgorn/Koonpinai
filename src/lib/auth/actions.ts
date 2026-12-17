@@ -28,7 +28,7 @@ export async function saveMemberProfile(
   const member = await requireMember();
   const parsed = profileInput.safeParse(
     Object.fromEntries(
-      ["nickname", "thaiName", "department"].map((k) => [k, form.get(k) ?? ""]),
+      ["nickname", "thaiName", "department", "year"].map((k) => [k, form.get(k) ?? ""]),
     ),
   );
   if (!parsed.success) return { error: parsed.error.issues[0].message };
