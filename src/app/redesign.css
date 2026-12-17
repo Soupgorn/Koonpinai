@@ -1435,6 +1435,13 @@ html {
 .filters button span {
   font-variant-numeric: tabular-nums;
 }
+.year-filters {
+  flex-wrap: wrap;
+}
+.year-filters button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
 .section-title h2,
 .week-heading h2 {
   font-size: 19px;

@@ -174,3 +174,22 @@ test("outside semester dates never show active miniature timetable strips", asyn
   await noOverflow(page);
   await capture(page, `${info.project.name}-out-of-term`);
 });
+
+test("home filters friends by study year alongside availability and drops redundant counts", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-20T10:30:00+07:00") });
+  await page.goto("/");
+  await expect(page.locator(".friend-card")).toHaveCount(12);
+  const years = page.getByRole("group", { name: "Filter by year" });
+  await years.getByRole("button", { name: "Year 2", exact: true }).click();
+  await expect(years.getByRole("button", { name: "Year 2", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".friend-card")).toHaveCount(2);
+  await expect(page.locator(".friend-card").filter({ hasText: "Mild" })).toHaveCount(1);
+  await expect(page.locator(".friend-card").filter({ hasText: "Oak" })).toHaveCount(1);
+  await page.getByRole("group", { name: "Filter by availability" }).getByRole("button", { name: /Free now/ }).click();
+  await expect(page.locator(".friend-card").filter({ hasText: "Bean" })).toHaveCount(0);
+  await expect(page.getByText(/\d+ friends? found/)).toHaveCount(0);
+  await expect(page.locator("#free-heading span")).toHaveCount(0);
+  await years.getByRole("button", { name: "All years", exact: true }).click();
+  await page.getByRole("group", { name: "Filter by availability" }).getByRole("button", { name: /Everyone/ }).click();
+  await expect(page.locator(".friend-card")).toHaveCount(12);
+});
