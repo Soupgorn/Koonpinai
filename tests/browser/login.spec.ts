@@ -31,7 +31,7 @@ test("login has one Thai card, scoped fonts and no obsolete content at all suppo
       expect(Math.abs(box!.x + box!.width / 2 - width / 2)).toBeLessThan(2);
       expect(Math.abs(box!.y + box!.height / 2 - 450)).toBeLessThan(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      expect(await page.locator("main").evaluate((main) => getComputedStyle(main).backgroundColor)).toBe("rgb(245, 248, 254)");
+      expect(await page.locator("main").evaluate((main) => getComputedStyle(main).backgroundColor)).toBe(mode === "light" ? "rgb(244, 248, 255)" : "rgb(17, 21, 29)");
     }
     expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
   }

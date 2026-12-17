@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, CalendarDays, AlertTriangle } from "lucide-react";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { FriendProfile } from "./friend-profile";
@@ -16,6 +16,7 @@ const blank = (): Draft => ({ id: "", name: "", code: "", section: "", room: "",
 export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolean }) {
   const { profile } = usePersonalPreview();
   const [current, setCurrent] = useState(friend);
+  const opener = useRef<HTMLElement | null>(null);
   const [mode, setMode] = useState<"class" | "term" | null>(null);
   const [draft, setDraft] = useState<Draft>(blank);
   const [term, setTerm] = useState(current.semester ?? { name: "", start: "", end: "" });
@@ -26,7 +27,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
   const revision = current.timetable?.revision ?? 0;
   const ready = sample || current.timetable?.storageReady !== false;
   const overlaps = current.sessions.filter(s => s.id !== draft.id && conflicts(s, draft));
-  const editing = (s?: ClassSession) => { setDraft(s ? { id: s.id, name: s.name, code: s.code, section: s.section, room: s.room, day: s.day, start: s.start, end: s.end, allowOverlap: false } : blank()); setError(""); setDeleting(false); setMode("class"); };
+  const editing = (s?: ClassSession) => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setDraft(s ? { id: s.id, name: s.name, code: s.code, section: s.section, room: s.room, day: s.day, start: s.start, end: s.end, allowOverlap: false } : blank()); setError(""); setDeleting(false); setMode("class"); };
   function apply(result: TimetableResult, message: string) {
     if (result.error || !result.snapshot) { setError(result.error || "No changes were saved. Try again."); return; }
     const s = result.snapshot;
@@ -80,13 +81,13 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
     {!current.sessions.length && <p className="form-notice" role="status">Add at least one class to this semester to see your friends&apos; timetables.</p>}
     {notice && <p className="form-notice" role="status">{notice}</p>}
     <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
-      {!current.timetable?.semesterFixed && <Button variant="outline" disabled={!ready} onClick={() => { setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>}
-      <Button disabled={!ready || !current.semester} onClick={() => editing()}><Plus size={16} />Add class</Button>
+      {!current.timetable?.semesterFixed && <Button variant="outline" disabled={!ready} onClick={event => { opener.current = event.currentTarget; setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>}
+      <Button disabled={!ready || !current.semester} onClick={event => { editing(); opener.current = event.currentTarget; }}><Plus size={16} />Add class</Button>
       <TimetableImport disabled={!ready || !current.semester} existing={current.sessions} onSave={importClasses} />
     </div>} />
     {current.timetable?.updatedAt && <p className="help timetable-updated">{sample ? "Preview changed" : "Last saved"} <time dateTime={current.timetable.updatedAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(current.timetable.updatedAt))}</time> · Bangkok time</p>}
     <Dialog open={mode !== null} onOpenChange={open => { if (!open && !pending) setMode(null); }}>
-      <DialogContent className="timetable-editor" onEscapeKeyDown={e => { if (pending) e.preventDefault(); }} onPointerDownOutside={e => { if (pending) e.preventDefault(); }}>
+      <DialogContent className="timetable-editor" onCloseAutoFocus={event => { if (opener.current?.isConnected) { event.preventDefault(); opener.current.focus(); } }} onEscapeKeyDown={e => { if (pending) e.preventDefault(); }} onPointerDownOutside={e => { if (pending) e.preventDefault(); }}>
         <DialogTitle className="dialog-title">{mode === "term" ? "Your semester" : deleting ? "Delete this class?" : draft.id ? "Edit class" : "Add a class"}</DialogTitle>
         <DialogDescription className="dialog-description">{mode === "term" ? "Changing semester dates keeps existing classes." : deleting ? "This removes only this entry from your timetable. This cannot be undone." : "Weekly class · Bangkok time"}</DialogDescription>
         {mode === "term" ? <form onSubmit={saveSemester} className="timetable-editor-form">

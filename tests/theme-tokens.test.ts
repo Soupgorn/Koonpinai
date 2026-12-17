@@ -36,6 +36,9 @@ for (const selector of [":root", ".dark"])
       ["class", "class-bg"],
       ["danger", "danger-bg"],
       ["danger-hover", "danger-bg"],
+      ["status-neutral-foreground", "status-neutral"],
+      ["primary-foreground", "primary"],
+      ["primary-foreground", "primary-hover"],
       ...Array.from({ length: 6 }, (_, i) => [
         `course-${i}-text`,
         `course-${i}-bg`,
@@ -51,7 +54,46 @@ for (const selector of [":root", ".dark"])
       "Input outlines remain discernible",
     );
     assert.ok(
+      contrast(t["input-border"], t.card) >= 3,
+      "Input outlines remain discernible against cards",
+    );
+    assert.ok(
       contrast(t.focus, t["app-canvas"]) >= 3,
       "Keyboard focus remains discernible",
     );
   });
+
+test("hybrid identity uses the approved canonical palettes", () => {
+  const expected = {
+    ":root": {
+      background: "#f4f8ff", foreground: "#192d49", card: "#ffffff",
+      primary: "#2865b7", "primary-foreground": "#ffffff", border: "#cfdeee",
+      "course-0-bg": "#dde9f7", "course-1-bg": "#ddefeb", "course-2-bg": "#ebe7f6",
+      "course-3-bg": "#f8edde", "course-4-bg": "#f6e6ec", "course-5-bg": "#e1eef2",
+    },
+    ".dark": {
+      background: "#11151d", foreground: "#f0f4fa", card: "#1d2430",
+      primary: "#a7bdf9", "primary-foreground": "#1a294b", border: "#414d60",
+      "course-0-bg": "#2e3d59", "course-1-bg": "#28424a", "course-2-bg": "#3e3e58",
+      "course-3-bg": "#474137", "course-4-bg": "#483949", "course-5-bg": "#314252",
+    },
+  };
+  for (const [selector, palette] of Object.entries(expected)) {
+    const actual = tokens(selector);
+    for (const [key, value] of Object.entries(palette))
+      assert.equal(actual[key]?.toLowerCase(), value, `${selector} --${key}`);
+  }
+});
+
+test("all course identities retain their specified text and accent in both modes", () => {
+  const triples: Record<string, string[][]> = {
+    ":root": [["#dde9f7", "#23466e", "#386fad"], ["#ddefeb", "#21574a", "#348975"], ["#ebe7f6", "#4c3e6b", "#7862a9"], ["#f8edde", "#6f5024", "#af7e39"], ["#f6e6ec", "#6a3b4d", "#a75d79"], ["#e1eef2", "#2f535f", "#4a8296"]],
+    ".dark": [["#2e3d59", "#b7c9eb", "#7d9ddb"], ["#28424a", "#acd3d0", "#68afa9"], ["#3e3e58", "#d5cbea", "#b2a0d9"], ["#474137", "#e5d0ae", "#d0aa6b"], ["#483949", "#e7c2cf", "#d48fa7"], ["#314252", "#bed3df", "#88afc4"]],
+  };
+  for (const [selector, courses] of Object.entries(triples)) {
+    const t = tokens(selector);
+    courses.forEach((values, index) => ["bg", "text", "accent"].forEach((part, i) =>
+      assert.equal(t[`course-${index}-${part}`]?.toLowerCase(), values[i], `${selector} course ${index} ${part}`),
+    ));
+  }
+});

@@ -6,7 +6,7 @@ Mode: Operate across the existing schedule, account and administration surfaces.
 
 THESIS: Friends find shared time from authorized timetables. The approved peeking penguin is the sole brand signature; useful controls and schedule data lead without promotional slogans or decorative footer.
 
-OWN-WORLD: Cloud & Sky #F5F8FE canvas, white surfaces, navy #1E2A44, blue #3E79C8 accent, AA #326DB5 actions and #E5EFFB washes. Mali headings and Kodchasan UI/data. Restrained curves, light rules and gentle elevation. Existing dark preference uses derived navy surfaces; login stays light.
+OWN-WORLD: Glacier Social light (#F4F8FF canvas, #2865B7 primary) and Slate Focus dark (#11151D canvas, #A7BDF9 primary) share identical geometry and components. Mali headings and Kodchasan UI/data; login follows the selected theme.
 
 STORY: Sign in through real KMITL SSO, complete existing profile/policy/access requirements, search shared timetables, inspect classes, and manage a student-owned personal timetable. Empty data stays empty. Owner edits persist through authorized server transactions; development-only samples remain honest.
 

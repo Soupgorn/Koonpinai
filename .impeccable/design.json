@@ -1502,7 +1502,7 @@
       {
         "name": "login-card",
         "value": "0 12px 40px #274f8410",
-        "purpose": "Soft white login-card elevation."
+        "purpose": "Soft theme-aware login-card elevation."
       }
     ],
     "motion": [
@@ -1513,17 +1513,17 @@
       },
       {
         "name": "dialog",
-        "value": "180ms ease-out",
+        "value": "200ms cubic-bezier(0.215, 0.61, 0.355, 1)",
         "purpose": "Dialog opacity and 8px arrival."
       },
       {
         "name": "menu",
-        "value": "140ms ease-out",
+        "value": "140ms cubic-bezier(0.215, 0.61, 0.355, 1)",
         "purpose": "Appearance menu opacity and 4px arrival."
       },
       {
         "name": "identity-and-directory",
-        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "value": "280ms cubic-bezier(0.16, 1, 0.3, 1)",
         "purpose": "Native shared identity and directory updates; gated off for reduced motion."
       }
     ],
@@ -1637,11 +1637,11 @@
     }
   ],
   "narrative": {
-    "northStar": "Cloud & Sky",
-    "overview": "Koonpinai uses the user-approved Cloud & Sky system across login, the directory, timetables, imports, account setup, policy, approval and administration. The pastel-blue peeking penguin is the sole brand mark, paired with the exact live-text name Koonpinai. Mali headings and Kodchasan UI give English and Thai a soft, readable character; light rules, restrained curves and gentle elevation keep useful controls and data prominent.\n\nThe existing shadcn Nova/Radix foundation remains, while the V3 palette, typography and mascot supersede all earlier visual directions. Light mode uses a pale-blue canvas, white surfaces and navy ink; dark/system mode uses derived navy surfaces. Login deliberately keeps the light palette under either OS theme. Missing data remains an honest empty state; development samples and temporary imports never imply a real shared-timetable service.",
+    "northStar": "Glacier Social light × Slate Focus dark",
+    "overview": "Koonpinai uses a single Glacier Social component system in Glacier Social light and Slate Focus dark, including the login screen. The approved Penguin Peek, Mali headings and Kodchasan UI remain consistent.",
     "keyCharacteristics": [
       "One approved peeking penguin and the exact Koonpinai name.",
-      "Cloud & Sky across every route, with a derived navy dark appearance.",
+      "Glacier Social light and Slate Focus dark across every route.",
       "Mali headings and Kodchasan body/UI, loaded once with Thai and Latin coverage.",
       "Compact schedule workspaces, readable mobile rows and useful empty states.",
       "Written status, visible focus, deliberate review and reduced-motion support."
@@ -1674,7 +1674,7 @@
       }
     ],
     "dos": [
-      "Do use the same Cloud & Sky tokens, Mali/Kodchasan families and approved penguin across all routes.",
+      "Do use the same Glacier Social / Slate Focus tokens, Mali/Kodchasan families and approved penguin across all routes.",
       "Do retain exact Koonpinai branding while preserving internal compatibility identifiers.",
       "Do show truthful empty states and keep development samples distinct from configured user data.",
       "Do retain stable course semantics, original PDF colors, written status and visible focus.",
