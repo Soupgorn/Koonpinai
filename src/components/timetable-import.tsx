@@ -64,7 +64,14 @@ export function TimetableImport({ disabled, existing, onSave }: {
         <DialogDescription className="dialog-description">The file is read on this device and is not uploaded. Only the classes you save are stored.</DialogDescription>
         <form onSubmit={save} className="timetable-editor-form">
           <label className="field"><span>Timetable PDF</span><input type="file" accept="application/pdf" disabled={busy} onChange={e => void read(e.target.files?.[0])} /></label>
-          {progress !== null && <p role="status">Reading timetable… {progress}%</p>}
+          {progress !== null && (
+            <div className="import-progress">
+              <span id="import-progress-label" role="status">Reading timetable…</span>
+              <div className="import-progress-track" role="progressbar" aria-labelledby="import-progress-label" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+                <div className="import-progress-fill" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
           {!!rows.length && <p className="help">Check each class against your PDF before saving.{unsure > 0 && ` ${unsure} ${unsure === 1 ? "class has" : "classes have"} details that could not be read with certainty.`}</p>}
           {rows.map((r, i) => <fieldset key={i} className="import-row" disabled={saving}>
             <label className="import-keep"><input type="checkbox" checked={r.keep} onChange={e => update(i, { keep: e.target.checked })} />Class {i + 1}</label>

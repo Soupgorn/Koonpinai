@@ -1993,6 +1993,12 @@ html {
 .timetable-import { max-height: 90dvh; overflow-y: auto; }
 .import-row { border: 0; border-top: 1px solid var(--border); padding: 14px 0 0; display: grid; gap: 12px; }
 .import-keep { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.import-progress { display: grid; gap: 8px; }
+.import-progress-track { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.import-progress-fill { height: 100%; background: var(--link); border-radius: inherit; transition: width 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .import-progress-fill { transition: none; }
+}
 
 /* Timetable review */
 .review-card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 20px; margin-block: 16px; }
