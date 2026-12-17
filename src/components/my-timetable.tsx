@@ -27,7 +27,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
   const revision = current.timetable?.revision ?? 0;
   const ready = sample || current.timetable?.storageReady !== false;
   const overlaps = current.sessions.filter(s => s.id !== draft.id && conflicts(s, draft));
-  const editing = (s?: ClassSession) => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setDraft(s ? { id: s.id, name: s.name, code: s.code, section: s.section, room: s.room, day: s.day, start: s.start, end: s.end, allowOverlap: false } : blank()); setError(""); setDeleting(false); setMode("class"); };
+  const editing = (s?: ClassSession, source?: HTMLButtonElement) => { opener.current = source ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null); setDraft(s ? { id: s.id, name: s.name, code: s.code, section: s.section, room: s.room, day: s.day, start: s.start, end: s.end, allowOverlap: false } : blank()); setError(""); setDeleting(false); setMode("class"); };
   function apply(result: TimetableResult, message: string) {
     if (result.error || !result.snapshot) { setError(result.error || "No changes were saved. Try again."); return; }
     const s = result.snapshot;

@@ -26,7 +26,7 @@ export function FriendProfile({
   sample?: boolean;
   personal?: boolean;
   controls?: ReactNode;
-  onEdit?: (session: import("@/lib/types").ClassSession) => void;
+  onEdit?: (session: import("@/lib/types").ClassSession, opener: HTMLButtonElement) => void;
 }) {
   const { now } = useClock();
   const status = now ? getAvailability(friend, now) : null;

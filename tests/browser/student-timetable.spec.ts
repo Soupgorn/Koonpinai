@@ -31,6 +31,11 @@ test("personal class editor adds, reviews overlap, edits and deletes with clear 
   await event().click();
   dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Edit class" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(event()).toBeFocused();
+  await event().click();
+  await expect(dialog.getByRole("heading", { name: "Edit class" })).toBeVisible();
   await dialog.getByLabel("Classroom / location").fill("E-204");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).not.toBeVisible();

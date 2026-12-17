@@ -15,7 +15,7 @@ The UI uses Glacier Social light and Slate Focus dark through semantic tokens in
 
 ## Motion and accessibility
 
-Shared duration/easing tokens support login entrance, press feedback on buttons, filters, view/theme controls, day selectors and timetable events, card hover, dialog/menu arrival and existing React view transitions. Press feedback uses a 1px translation on press, releases without delaying the action, and is disabled for reduced motion. Reduced motion disables decorative motion. Tests cover reduced motion, system theme change with a dialog open, rapid filtering/search, unavailable native view transitions, clock updates, Escape/focus restoration and selected touch targets. Axe runs in the preview browser suite; this is not an accessibility certification. Timetable editor tests use preview data, not production data.
+Shared duration/easing tokens support login entrance, press feedback on buttons, filters, view/theme controls, day selectors and timetable events, card hover, dialog/menu arrival and existing React view transitions. Press feedback uses a 1px translation on press, releases without delaying the action, and is disabled for reduced motion. Reduced motion disables decorative motion. Tests cover reduced motion, system theme change with a dialog open, rapid filtering/search, unavailable native view transitions, clock updates, Escape/focus restoration to the triggering timetable event, and selected touch targets. The event-detail and personal-editor focus tests passed in Chromium on desktop and mobile. Axe runs in the preview browser suite; this is not an accessibility certification. Timetable editor tests use preview data, not production data.
 
 ## Checks and limitations
 
@@ -32,3 +32,7 @@ Shared duration/easing tokens support login entrance, press feedback on buttons,
 ## Working method
 
 The brief's supplied frontend design and web guidelines informed the palette, readable states, focus and reduced-motion checks. Existing React/Next, shared component and view-transition patterns were retained; local Playwright was used for browser verification. The installed Next.js layout guide was consulted. The TakayuStudio Fade + Slide demonstration was inspected in a browser: a short upward movement settles with opacity using an ease-out, with a static reduced-motion fallback. The implementation uses the brief's shorter project-specific distance and timing rather than copying the demonstration. Other individual demonstrations were not independently verified. Frontend-slides and React Native work were not applicable to this web UI. The task's remaining broader motion choreography and authenticated-state verification should not be inferred from the smoke checks above.
+
+## Scope update
+
+The owner requested UI/UX work only. Live SSO and database/runtime-permission verification are outside this task; prior isolated fixture results above are historical evidence, not deployment or production sign-off.

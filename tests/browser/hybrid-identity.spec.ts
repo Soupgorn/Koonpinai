@@ -272,4 +272,5 @@ test("timetable press feedback leaves event actions usable", async ({ page }, in
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(event).toBeFocused();
 });
