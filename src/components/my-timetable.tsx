@@ -83,7 +83,7 @@ export function MyTimetable({ friend, sample }: { friend: Friend; sample: boolea
     {notice && <p className="form-notice" role="status">{notice}</p>}
     <FriendProfile friend={view} embedded personal sample={sample} onEdit={ready ? editing : undefined} controls={<div className="timetable-tools">
       {!current.timetable?.semesterFixed && <Button variant="outline" disabled={!ready} onClick={event => { opener.current = event.currentTarget; setTerm(current.semester ?? { name: "", start: "", end: "" }); setError(""); setMode("term"); setEditorOpen(true); }}><CalendarDays size={16} />{current.semester ? "Edit semester" : "Set semester"}</Button>}
-      <Button disabled={!ready || !current.semester} onClick={event => { editing(); opener.current = event.currentTarget; }}><Plus size={16} />Add class</Button>
+      <Button variant="outline" disabled={!ready || !current.semester} onClick={event => { editing(); opener.current = event.currentTarget; }}><Plus size={16} />Add class</Button>
       <TimetableImport disabled={!ready || !current.semester} existing={current.sessions} onSave={importClasses} />
     </div>} />
     {current.timetable?.updatedAt && <p className="help timetable-updated">{sample ? "Preview changed" : "Last saved"} <time dateTime={current.timetable.updatedAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" }).format(new Date(current.timetable.updatedAt))}</time> · Bangkok time</p>}
