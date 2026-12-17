@@ -111,7 +111,7 @@ test("admin manages approvals and views members without timetable editing or PDF
 }, info) => {
   await page.goto("/admin");
   await expect(
-    page.getByRole("heading", { name: "Approved members", exact: true }),
+    page.getByRole("heading", { name: "Active members", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Admin dashboard", level: 1 }),

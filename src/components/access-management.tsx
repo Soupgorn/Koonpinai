@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Info } from "lucide-react";
-import { DemoNotice } from "./admin-dashboard";
+import { AdminShell } from "./semester-admin";
+
 type Access = "Pending" | "Approved" | "Suspended";
 const initial: { id: string; name: string; thai: string; status: Access }[] = [
   { id: "1", name: "June", thai: "จูน", status: "Pending" },
@@ -13,33 +12,16 @@ export function AccessManagement() {
   const [people, setPeople] = useState(initial);
   const [notice, setNotice] = useState("");
   return (
-    <main id="main" className="main-container">
-      <Link className="back-link" href="/">
-        <ArrowLeft size={16} />
-        Friends
-      </Link>
-      <div className="page-heading">
-        <div>
-          <h1>Access management</h1>
-        </div>
-      </div>
-      <DemoNotice />
-      <nav className="admin-subnav" aria-label="Administration">
-        <Link href="/admin">Timetables</Link>
-        <Link href="/admin/access" aria-current="page">
-          Access management
-        </Link>
-      </nav>
-      <p className="access-warning">
-        <Info size={17} />
-        <span>
-          Preview only · Sample accounts
-        </span>
-      </p>
+    <AdminShell
+      current="/admin/access"
+      title="Access management"
+      sample
+      sampleNotice="Preview only · Sample accounts"
+    >
       <section aria-label="Account access" className="access-list">
         {people.map((person, index) => (
           <div key={person.id} className="access-row">
-            <span className={`avatar avatar-${index}`}>{person.name[0]}</span>
+            <span className={`avatar avatar-${(index % 4) + 1}`}>{person.name[0]}</span>
             <div>
               <strong>
                 {person.name} <span lang="th">{person.thai}</span>
@@ -70,9 +52,11 @@ export function AccessManagement() {
           </div>
         ))}
       </section>
-      <p role="status" className="form-notice">
-        {notice}
-      </p>
-    </main>
+      {notice && (
+        <p role="status" className="form-notice">
+          {notice}
+        </p>
+      )}
+    </AdminShell>
   );
 }

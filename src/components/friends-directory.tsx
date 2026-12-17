@@ -1,5 +1,5 @@
 "use client";
-import { startTransition, useMemo, useState, ViewTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,7 +25,6 @@ import {
 } from "./shared";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { BrandMark } from "./brand";
 
 type Entry = { friend: Friend; status: Availability };
@@ -131,7 +130,6 @@ export function FriendsDirectory({
   sample?: boolean;
 }) {
   const { now } = useClock();
-  const motionAllowed = useMotionAllowed();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -240,7 +238,7 @@ export function FriendsDirectory({
               <button
                 key={value}
                 aria-pressed={filter === value}
-                onClick={() => startTransition(() => setFilter(String(value)))}
+                onClick={() => setFilter(String(value))}
               >
                 {label}
                 <span>{now ? count : "–"}</span>
@@ -255,14 +253,14 @@ export function FriendsDirectory({
             <button
               aria-label="Grid view"
               aria-pressed={view === "grid"}
-              onClick={() => startTransition(() => setView("grid"))}
+              onClick={() => setView("grid")}
             >
               <LayoutGrid size={16} />
             </button>
             <button
               aria-label="List view"
               aria-pressed={view === "list"}
-              onClick={() => startTransition(() => setView("list"))}
+              onClick={() => setView("list")}
             >
               <List size={17} />
             </button>
@@ -320,11 +318,9 @@ export function FriendsDirectory({
                   </h2>
                 </div>
                 <div className="free-people">
-                  {available.map((e) => motionAllowed ? (
-                    <ViewTransition key={e.friend.id} update="directory-change">
-                      <FreePerson {...e} now={now} />
-                    </ViewTransition>
-                  ) : <FreePerson key={e.friend.id} {...e} now={now} />)}
+                  {available.map((e) => (
+                    <FreePerson key={e.friend.id} {...e} now={now} />
+                  ))}
                 </div>
               </section>
             )}
@@ -346,11 +342,9 @@ export function FriendsDirectory({
                   <span />
                 </div>
                 <div className="class-roster">
-                  {studying.map((e) => motionAllowed ? (
-                    <ViewTransition key={e.friend.id} update="directory-change">
-                      <ClassRow {...e} now={now} sample={sample} />
-                    </ViewTransition>
-                  ) : <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />)}
+                  {studying.map((e) => (
+                    <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />
+                  ))}
                 </div>
               </section>
             )}
@@ -365,11 +359,9 @@ export function FriendsDirectory({
                   </h2>
                 </div>
                 <div className="class-roster">
-                  {other.map((e) => motionAllowed ? (
-                    <ViewTransition key={e.friend.id} update="directory-change">
-                      <ClassRow {...e} now={now} sample={sample} />
-                    </ViewTransition>
-                  ) : <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />)}
+                  {other.map((e) => (
+                    <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />
+                  ))}
                 </div>
               </section>
             )}

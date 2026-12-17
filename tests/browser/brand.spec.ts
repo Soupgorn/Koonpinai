@@ -15,8 +15,9 @@ test("official penguin branding, metadata and approved global fonts reach every 
     const fonts = await page.evaluate(() => ({ body: getComputedStyle(document.body).fontFamily, heading: getComputedStyle(document.querySelector('h1')!).fontFamily }));
     expect(fonts.body).toMatch(/Kodchasan/);
     expect(fonts.heading).toMatch(/Mali/);
-    await expect(page.locator('link[rel="icon"]')).toHaveCount(1);
-    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.ico');
+    await expect(page.locator('link[rel="icon"]')).toHaveCount(5);
+    await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="icon"][href="/brand/koonpinai-app-icon.svg"]')).toHaveCount(1);
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png');
     if (path !== '/login') await expect(page.locator('.fixture-badge')).toHaveText('Development sample');
     if (path === '/my-timetable') {

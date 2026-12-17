@@ -308,7 +308,7 @@ export function MemberAccount({ member }: { member: MemberView }) {
               : "Policy acknowledgement required"}
           </p>
         </div>
-        <div>
+        <div className="settings-actions">
           <Link className="button button-outline" href="/onboarding/policy">
             Review sharing policy
           </Link>

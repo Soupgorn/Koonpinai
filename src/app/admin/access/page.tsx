@@ -4,20 +4,14 @@ import { MemberAccessForm } from "@/components/member-account";
 import { isUiPreviewEnabled } from "@/lib/preview";
 import { requireAdmin } from "@/lib/auth/access";
 import { getMemberRepository } from "@/db";
-import { AdminNav } from "@/components/semester-admin";
+import { AdminShell } from "@/components/semester-admin";
 export const metadata: Metadata = { title: "Account access" };
 export default async function Page() {
   if (isUiPreviewEnabled()) return <AccessManagement />;
   const actor = await requireAdmin(),
     members = await getMemberRepository().list();
   return (
-    <main id="main" className="main-container">
-      <div className="page-heading">
-        <div>
-          <h1>Access management</h1>
-        </div>
-      </div>
-      <AdminNav current="/admin/access" />
+    <AdminShell current="/admin/access" title="Access management">
       <section aria-label="Account access" className="access-list">
         {members.map((m) => (
           <MemberAccessForm
@@ -32,7 +26,12 @@ export default async function Page() {
             self={m.id === actor.id}
           />
         ))}
+        {!members.length && (
+          <div className="empty-state">
+            <h3>No member accounts yet.</h3>
+          </div>
+        )}
       </section>
-    </main>
+    </AdminShell>
   );
 }

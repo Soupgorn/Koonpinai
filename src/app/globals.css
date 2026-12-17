@@ -721,40 +721,6 @@ input[type="time"] {
   height: 8px;
   background: var(--primary);
 }
-.friend-list {
-  grid-template-columns: 1fr;
-  gap: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.friend-list .friend-card {
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  display: grid;
-  grid-template-columns: 0.95fr 1.15fr 1fr;
-  gap: 25px;
-  padding: 18px 22px;
-  align-items: center;
-}
-.friend-list .friend-card:last-child {
-  border-bottom: 0;
-}
-.friend-list .friend-card-body {
-  padding: 0;
-}
-.friend-list .friend-card-bottom {
-  border: 0;
-  padding: 0;
-  margin-top: 0;
-}
-.friend-list .card-arrow {
-  display: none;
-}
-.friend-list .friend-card-body h3 {
-  margin-top: 6px;
-}
 .note-icon {
   width: 40px;
   height: 40px;
@@ -2131,9 +2097,6 @@ input[type="time"] {
   .friend-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .friend-list {
-    grid-template-columns: 1fr;
-  }
   .search-hint {
     display: none;
   }
@@ -2143,12 +2106,6 @@ input[type="time"] {
   .filter-tabs button {
     padding-left: 10px;
     padding-right: 10px;
-  }
-  .friend-list .friend-card {
-    grid-template-columns: 0.9fr 1.2fr;
-  }
-  .friend-list .friend-card-bottom {
-    display: none;
   }
   .timetable-event {
     padding: 7px 5px;
@@ -2474,29 +2431,6 @@ input[type="time"] {
   }
   .next-class > span:nth-child(2) {
     max-width: 145px;
-  }
-  .friend-list .friend-card {
-    display: flex;
-    gap: 0;
-    align-items: stretch;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  .friend-list {
-    border: 0;
-    overflow: visible;
-    border-radius: 0;
-  }
-  .friend-list .friend-card-body {
-    padding: 21px 0 18px;
-  }
-  .friend-list .friend-card-bottom {
-    display: block;
-    border-top: 1px solid var(--border);
-    padding-top: 14px;
-  }
-  .friend-list .card-arrow {
-    display: block;
   }
   .note-icon {
     width: 34px;
@@ -2878,10 +2812,11 @@ input[type="time"] {
 :root {
   --motion-instant: 80ms;
   --motion-press: 100ms;
-  --motion-fast: 140ms;
-  --motion-standard: 200ms;
+  --motion-fast: 120ms;
+  --motion-standard: 180ms;
+  --motion-dialog: 200ms;
   --motion-enter: 260ms;
-  --motion-layout: 280ms;
+  --motion-layout: 220ms;
   --motion-emphasis: 320ms;
   --motion-ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
   --motion-ease-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);

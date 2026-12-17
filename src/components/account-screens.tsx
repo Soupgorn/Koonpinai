@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
-import { useTheme } from "next-themes";
+import { useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -11,13 +10,11 @@ import {
   Eye,
   Info,
   LockKeyhole,
-  Monitor,
-  Moon,
   ShieldCheck,
-  Sun,
   Users,
 } from "lucide-react";
 import { usePersonalPreview } from "./personal-preview-provider";
+import { AppearanceSettings } from "./theme-provider";
 import { Button } from "./ui/button";
 
 function Steps({ step }: { step: number }) {
@@ -244,17 +241,10 @@ export function PendingApproval() {
     </main>
   );
 }
-const subscribe = () => () => {};
 export function AccountSettings() {
   const { profile, setProfile, policyAccepted } = usePersonalPreview();
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState("");
-  const { theme, setTheme } = useTheme();
-  const mounted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
   return (
     <main id="main" className="main-container account-settings">
       <div className="page-heading">
@@ -315,29 +305,7 @@ export function AccountSettings() {
         <div>
           <h2>Appearance</h2>
         </div>
-        <div
-          className="appearance-options"
-          role="group"
-          aria-label="Appearance"
-        >
-          {(
-            [
-              ["light", "Light", Sun],
-              ["dark", "Dark", Moon],
-              ["system", "System", Monitor],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              key={value}
-              disabled={!mounted}
-              aria-pressed={mounted && theme === value}
-              onClick={() => setTheme(value)}
-            >
-              <Icon size={18} />
-              {label}
-            </button>
-          ))}
-        </div>
+        <AppearanceSettings />
       </section>
       <section className="settings-section">
         <div><h2>Your timetable</h2></div>
@@ -346,13 +314,13 @@ export function AccountSettings() {
       <section className="settings-section">
         <div>
           <h2>Sharing & access</h2>
-        </div>
-        <div>
           <p>
             {policyAccepted
               ? "Policy acknowledged"
               : "Policy acknowledgement required"}
           </p>
+        </div>
+        <div className="settings-actions">
           <Link className="button button-outline" href="/onboarding/policy">
             Review sharing policy
           </Link>
@@ -361,9 +329,11 @@ export function AccountSettings() {
           </Link>
         </div>
       </section>
-      <p className="form-notice" role="status">
-        {notice}
-      </p>
+      {notice && (
+        <p className="form-notice" role="status">
+          {notice}
+        </p>
+      )}
     </main>
   );
 }
