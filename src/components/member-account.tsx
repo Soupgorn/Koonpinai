@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -20,7 +20,7 @@ import {
 import { POLICY_VERSION } from "@/lib/auth/domain";
 import { YEARS, yearLabel } from "@/lib/year";
 import { Button } from "./ui/button";
-import { AppearanceSettings } from "./theme-provider";
+import { AccountIdentity, AccountLink, AccountList } from "./account-parts";
 
 export type MemberView = {
   id: string;
@@ -65,7 +65,11 @@ export function MemberProfileForm({
     error: "",
   });
   return (
-    <form className="onboard-form" action={action}>
+    <form
+      className={onboarding ? "onboard-form" : "account-form"}
+      action={action}
+      aria-label={onboarding ? undefined : "Profile"}
+    >
       {onboarding && <Progress member={member} step={0} />}
       {onboarding && <h2>Profile details</h2>}
       <input type="hidden" name="onboarding" value={String(onboarding)} />
@@ -90,6 +94,7 @@ export function MemberProfileForm({
           defaultValue={member.thaiName}
         />
       </label>
+      <div className="field-pair">
       <label className="field">
         <span>Programme</span>
         <input
@@ -112,6 +117,7 @@ export function MemberProfileForm({
           ))}
         </select>
       </label>
+      </div>
       {state.error && (
         <p className="form-error" role="alert">
           {state.error}
@@ -127,8 +133,8 @@ export function MemberProfileForm({
           ? "Saving…"
           : onboarding
             ? "Continue to sharing policy"
-            : "Save profile"}
-        <ArrowRight size={17} />
+            : "Save changes"}
+        {onboarding && <ArrowRight size={17} />}
       </Button>
     </form>
   );
@@ -286,50 +292,41 @@ export function LocalLogout() {
   );
 }
 export function MemberAccount({ member }: { member: MemberView }) {
+  const [draft, setDraft] = useState({
+    nickname: member.nickname,
+    thaiName: member.thaiName,
+    department: member.department,
+    year: member.year,
+  });
   return (
-    <main id="main" className="main-container account-settings">
-      <div className="page-heading">
-        <div>
-          <h1>Settings</h1>
-        </div>
-      </div>
-      <section className="settings-section">
-        <div>
-          <h2>Your profile</h2>
-          <p>Access: {member.status}</p>
-        </div>
+    <main id="main" className="account-page">
+      <div
+        onChange={(e) => {
+          const { name, value } = e.target as HTMLInputElement;
+          if (name === "year") setDraft((d) => ({ ...d, year: Number(value) }));
+          else if (name in draft) setDraft((d) => ({ ...d, [name]: value }));
+        }}
+      >
+        <AccountIdentity {...draft} access={member.status} />
         <MemberProfileForm member={member} />
-      </section>
-      <section className="settings-section">
-        <div>
-          <h2>Appearance</h2>
-        </div>
-        <AppearanceSettings />
-      </section>
-      <section className="settings-section">
-        <div>
-          <h2>Your timetable</h2>
-        </div>
-        <div>
-          <Link className="button button-outline" href="/my-timetable">Manage my timetable</Link>
-        </div>
-      </section>
-      <section className="settings-section">
-        <div>
-          <h2>Sharing & access</h2>
-          <p>
-            {member.policyCurrent
-              ? "Current policy acknowledged."
-              : "Policy acknowledgement required"}
-          </p>
-        </div>
-        <div className="settings-actions">
-          <Link className="button button-outline" href="/onboarding/policy">
-            Review sharing policy
-          </Link>
-          <LocalLogout />
-        </div>
-      </section>
+      </div>
+      <AccountList>
+        <AccountLink
+          href="/onboarding/policy"
+          title="Sharing policy"
+          detail={
+            member.policyCurrent
+              ? `Acknowledged, version ${POLICY_VERSION}`
+              : "Needs your acknowledgement"
+          }
+          attention={!member.policyCurrent}
+        />
+      </AccountList>
+      <form action={localSignOut} className="account-signout">
+        <Button type="submit" variant="ghost">
+          Sign out
+        </Button>
+      </form>
     </main>
   );
 }

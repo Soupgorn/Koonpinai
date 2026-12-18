@@ -158,7 +158,9 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
     await expect(page).toHaveURL(/\/pending-approval$/);
     await page.goto("/account");
     for (const mode of ["Light", "Dark"]) {
-      await page.getByRole("button", { name: mode, exact: true }).click();
+      await page.getByRole("button", { name: "Theme preferences" }).click();
+      await page.getByRole("radio", { name: mode, exact: true }).check();
+      await page.keyboard.press("Escape");
       expect(
         (
           await new AxeBuilder({ page })
@@ -183,7 +185,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
     }
     await page.getByLabel("Nickname", { exact: true }).fill("Fictional May");
     await page
-      .getByRole("button", { name: "Save profile", exact: true })
+      .getByRole("button", { name: "Save changes", exact: true })
       .click();
     await expect(page.getByRole("status")).toContainText("has been saved");
     await page.reload();

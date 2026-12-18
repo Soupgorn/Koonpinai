@@ -72,7 +72,7 @@ test("personal class editor adds, reviews overlap, edits and deletes with clear 
   await page.reload();
   await expect(page.getByText("Project discussion", { exact: true })).toHaveCount(0);
   await page.goto("/account");
-  await expect(page.getByRole("link", { name: "Manage my timetable" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Sharing policy/ })).toBeVisible();
   await expect(page.getByText(/API permission/)).toHaveCount(0);
 });
 
