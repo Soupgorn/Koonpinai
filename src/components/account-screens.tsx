@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { YEARS, yearLabel } from "@/lib/year";
 import { usePersonalPreview } from "./personal-preview-provider";
-import { AppearanceSettings } from "./theme-provider";
+import { AccountIdentity, AccountLink, AccountList } from "./account-parts";
 import { Button } from "./ui/button";
 
 function Steps({ step }: { step: number }) {
@@ -263,55 +263,52 @@ export function AccountSettings() {
   const { profile, setProfile, policyAccepted } = usePersonalPreview();
   const [draft, setDraft] = useState(profile);
   const [notice, setNotice] = useState("");
+  const update = (change: Partial<typeof draft>) => {
+    setDraft({ ...draft, ...change });
+    setNotice("");
+  };
   return (
-    <main id="main" className="main-container account-settings">
-      <div className="page-heading">
-        <div>
-          <h1>Settings</h1>
-        </div>
-      </div>
-      <section className="settings-section">
-        <div>
-          <h2>Your profile</h2>
-          <p>Sample profile</p>
-        </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setProfile({ ...draft, nickname: draft.nickname.trim() });
-            setNotice(
-              "Profile updated. Changes reset on reload.",
-            );
-          }}
-        >
-          <label className="field">
-            <span>Nickname</span>
-            <input
-              required
-              pattern=".*\S.*"
-              maxLength={40}
-              value={draft.nickname}
-              onChange={(e) => setDraft({ ...draft, nickname: e.target.value })}
-            />
-          </label>
-          <label className="field">
-            <span>Thai name</span>
-            <input
-              lang="th"
-              maxLength={60}
-              value={draft.thaiName}
-              onChange={(e) => setDraft({ ...draft, thaiName: e.target.value })}
-            />
-          </label>
+    <main id="main" className="account-page">
+      <AccountIdentity {...draft} access="preview" />
+      <form
+        className="account-form"
+        aria-label="Profile"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setProfile({ ...draft, nickname: draft.nickname.trim() });
+          setNotice("Changes saved. They reset when you reload.");
+        }}
+      >
+        <label className="field">
+          <span>Nickname</span>
+          <input
+            required
+            pattern=".*\S.*"
+            maxLength={40}
+            autoComplete="nickname"
+            value={draft.nickname}
+            onChange={(e) => update({ nickname: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          <span>
+            Thai name <small>(optional)</small>
+          </span>
+          <input
+            lang="th"
+            maxLength={60}
+            value={draft.thaiName}
+            onChange={(e) => update({ thaiName: e.target.value })}
+          />
+        </label>
+        <div className="field-pair">
           <label className="field">
             <span>Programme</span>
             <input
               required
               maxLength={80}
               value={draft.department}
-              onChange={(e) =>
-                setDraft({ ...draft, department: e.target.value })
-              }
+              onChange={(e) => update({ department: e.target.value })}
             />
           </label>
           <label className="field">
@@ -319,7 +316,7 @@ export function AccountSettings() {
             <select
               required
               value={draft.year ?? ""}
-              onChange={(e) => setDraft({ ...draft, year: Number(e.target.value) })}
+              onChange={(e) => update({ year: Number(e.target.value) })}
             >
               <option value="" disabled>
                 Choose year
@@ -331,44 +328,25 @@ export function AccountSettings() {
               ))}
             </select>
           </label>
-          <Button className="settings-save" type="submit">
-            Update preview profile
-          </Button>
-        </form>
-      </section>
-      <section className="settings-section">
-        <div>
-          <h2>Appearance</h2>
         </div>
-        <AppearanceSettings />
-      </section>
-      <section className="settings-section">
-        <div><h2>Your timetable</h2></div>
-        <Link className="button button-outline" href="/my-timetable">Manage my timetable</Link>
-      </section>
-      <section className="settings-section">
-        <div>
-          <h2>Sharing & access</h2>
-          <p>
-            {policyAccepted
-              ? "Policy acknowledged"
-              : "Policy acknowledgement required"}
-          </p>
-        </div>
-        <div className="settings-actions">
-          <Link className="button button-outline" href="/onboarding/policy">
-            Review sharing policy
-          </Link>
-          <Link className="quiet-link" href="/pending-approval">
-            View approval preview
-          </Link>
-        </div>
-      </section>
-      {notice && (
         <p className="form-notice" role="status">
           {notice}
         </p>
-      )}
+        <Button type="submit">Save changes</Button>
+      </form>
+      <AccountList>
+        <AccountLink
+          href="/onboarding/policy"
+          title="Sharing policy"
+          detail={policyAccepted ? "Acknowledged" : "Needs your acknowledgement"}
+          attention={!policyAccepted}
+        />
+        <AccountLink
+          href="/pending-approval"
+          title="Approval screen"
+          detail="See what new members see while they wait"
+        />
+      </AccountList>
     </main>
   );
 }
