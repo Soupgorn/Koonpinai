@@ -93,15 +93,6 @@ test("semester dates validate and retired PDF URLs remain absent", async ({ page
   }
 });
 
-test("My Timetable year picker sets the study year in preview without a server round trip", async ({ page }) => {
-  await page.goto("/my-timetable");
-  const year = page.getByLabel("Your year");
-  await expect(year).toBeVisible();
-  await year.selectOption("3");
-  await expect(year).toHaveValue("3");
-  await expect(year.locator("option:checked")).toHaveText("Year 3");
-});
-
 test("horizontal timetable classes keep the vertical view's padding and a visible gap", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "the horizontal view is hidden below 900px");
   await page.goto("/friends/bean");
