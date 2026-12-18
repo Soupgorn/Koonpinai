@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { yearLabel } from "../src/lib/year";
+import { academicYear, yearFromEmail, yearLabel } from "../src/lib/year";
 import { projectStudent } from "../src/db/timetable-repository";
 import type { Member } from "../src/lib/auth/domain";
 
@@ -32,4 +32,17 @@ test("year labels read Year 1 to Year 4, or Year not set", () => {
 test("projectStudent carries the study year to the friend view", () => {
   assert.equal(projectStudent({ ...member, year: 4 }, null).year, 4);
   assert.equal(projectStudent({ ...member, year: null }, null).year, null);
+});
+
+test("study year is guessed from the student-ID email and the academic year", () => {
+  const dec2026 = new Date("2026-12-18T00:00:00Z"), mar2027 = new Date("2027-03-01T00:00:00Z"), aug2027 = new Date("2027-08-01T00:00:00Z");
+  assert.equal(academicYear(dec2026), 2569);
+  assert.equal(academicYear(mar2027), 2569);
+  assert.equal(academicYear(aug2027), 2570);
+  assert.equal(yearFromEmail("68011528@kmitl.ac.th", dec2026), 2);
+  assert.equal(yearFromEmail("68011528@KMITL.ac.th", mar2027), 2);
+  assert.equal(yearFromEmail("68011528@kmitl.ac.th", aug2027), 3);
+  assert.equal(yearFromEmail("69011528@kmitl.ac.th", dec2026), 1);
+  for (const email of [null, "", "someone@gmail.com", "6801152@kmitl.ac.th", "68011528@kmitl.ac.th.evil.com", "65011528@kmitl.ac.th", "70011528@kmitl.ac.th"])
+    assert.equal(yearFromEmail(email, dec2026), null, String(email));
 });
