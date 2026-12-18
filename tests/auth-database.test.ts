@@ -66,7 +66,7 @@ test(
         await repository.saveProfile(first.id, {
           nickname: "Mild",
           thaiName: "มายด์",
-          department: "Engineering",
+          department: "Computer Engineering",
           year: 1,
         });
         assert.equal(memberGate((await repository.find(first.id))!), "policy");
@@ -92,7 +92,7 @@ test(
         await repository.saveProfile(admin.id, {
           nickname: "Admin",
           thaiName: "",
-          department: "Engineering",
+          department: "Computer Engineering",
           year: 1,
         });
         await repository.acknowledgePolicy(admin.id, POLICY_VERSION);

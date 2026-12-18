@@ -140,7 +140,7 @@ test("synthesized session + real PostgreSQL: onboarding, approval, policy, profi
     await page.getByLabel("Thai name", { exact: false }).fill("มะลิ");
     await page
       .getByLabel("Programme", { exact: true })
-      .fill("Computer Engineering");
+      .selectOption("Computer Engineering");
     await page
       .getByRole("button", { name: "Continue to sharing policy" })
       .click();

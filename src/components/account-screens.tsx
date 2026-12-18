@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { YEARS, yearLabel } from "@/lib/year";
+import { PROGRAMMES, isProgramme } from "@/lib/programme";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { AccountIdentity, AccountLink, AccountList } from "./account-parts";
 import { Button } from "./ui/button";
@@ -105,12 +106,20 @@ export function Onboarding() {
         </label>
         <label className="field">
           <span>Programme</span>
-          <input
+          <select
             required
-            maxLength={80}
-            value={draft.department}
+            value={isProgramme(draft.department) ? draft.department : ""}
             onChange={(e) => setDraft({ ...draft, department: e.target.value })}
-          />
+          >
+            <option value="" disabled>
+              Choose programme
+            </option>
+            {PROGRAMMES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="field">
           <span>Year</span>
@@ -304,12 +313,20 @@ export function AccountSettings() {
         <div className="field-pair">
           <label className="field">
             <span>Programme</span>
-            <input
+            <select
               required
-              maxLength={80}
-              value={draft.department}
+              value={isProgramme(draft.department) ? draft.department : ""}
               onChange={(e) => update({ department: e.target.value })}
-            />
+            >
+              <option value="" disabled>
+                Choose programme
+              </option>
+              {PROGRAMMES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="field">
             <span>Year</span>

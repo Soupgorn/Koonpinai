@@ -7,6 +7,7 @@ import {
   type Member,
 } from "../src/lib/auth/domain";
 import { EXPECTED_ENDPOINTS } from "../src/lib/auth/domain";
+import { PROGRAMMES } from "../src/lib/programme";
 import { validateDiscovery, kmitlTransport } from "../src/lib/auth/discovery";
 export const metadata = {
   ...EXPECTED_ENDPOINTS,
@@ -86,7 +87,7 @@ test("profile validation rejects missing/oversized values without accepting iden
     profileInput.safeParse({
       nickname: " ",
       thaiName: "",
-      department: "Engineering",
+      department: "Computer Engineering",
       year: "1",
     }).success,
     false,
@@ -94,7 +95,7 @@ test("profile validation rejects missing/oversized values without accepting iden
   const value = profileInput.parse({
     nickname: " Mild ",
     thaiName: "มายด์",
-    department: "Engineering",
+    department: "Computer Engineering",
     year: "1",
     subject: "forged",
     role: "admin",
@@ -105,8 +106,19 @@ test("profile validation rejects missing/oversized values without accepting iden
   assert.equal("status" in value, false);
   assert.equal("subject" in value, false);
 });
+test("programme must be one of the fixed list", () => {
+  const base = { nickname: "Mild", thaiName: "", year: "1" };
+  for (const department of PROGRAMMES)
+    assert.equal(profileInput.parse({ ...base, department }).department, department);
+  for (const department of ["Engineering", ""])
+    assert.equal(
+      profileInput.safeParse({ ...base, department }).success,
+      false,
+      `programme ${JSON.stringify(department)} must be rejected`,
+    );
+});
 test("study year is required and must be an integer from 1 to 4", () => {
-  const valid = { nickname: "Mild", thaiName: "", department: "Eng" };
+  const valid = { nickname: "Mild", thaiName: "", department: "Computer Engineering" };
   assert.equal(profileInput.parse({ ...valid, year: "3" }).year, 3);
   for (const year of ["", "0", "5", "2.5", "abc"])
     assert.equal(

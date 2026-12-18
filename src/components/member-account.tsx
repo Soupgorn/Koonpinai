@@ -19,6 +19,7 @@ import {
 } from "@/lib/auth/actions";
 import { POLICY_VERSION } from "@/lib/auth/domain";
 import { YEARS, yearLabel } from "@/lib/year";
+import { PROGRAMMES, isProgramme } from "@/lib/programme";
 import { Button } from "./ui/button";
 import { AccountIdentity, AccountLink, AccountList } from "./account-parts";
 
@@ -97,12 +98,22 @@ export function MemberProfileForm({
       <div className="field-pair">
       <label className="field">
         <span>Programme</span>
-        <input
+        <select
           required
           name="department"
-          maxLength={80}
-          defaultValue={member.department}
-        />
+          defaultValue={
+            isProgramme(member.department) ? member.department : ""
+          }
+        >
+          <option value="" disabled>
+            Choose programme
+          </option>
+          {PROGRAMMES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="field">
         <span>Year</span>
