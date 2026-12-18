@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PROGRAMMES } from "../programme";
 export const KMITL_ISSUER = "https://sso.kmitl.ac.th/realms/kmitl";
 export const KMITL_DISCOVERY = `${KMITL_ISSUER}/.well-known/openid-configuration`;
 export const EXPECTED_ENDPOINTS = {
@@ -19,7 +20,7 @@ export const studyYear = z.coerce
 export const profileInput = z.object({
   nickname: z.string().trim().min(1, "Enter your nickname.").max(40),
   thaiName: z.string().trim().max(60),
-  department: z.string().trim().min(1, "Enter your programme.").max(80),
+  department: z.enum(PROGRAMMES, { error: "Choose your programme." }),
   year: studyYear,
 });
 export const accessStatus = z.enum(["pending", "approved", "suspended"]);
