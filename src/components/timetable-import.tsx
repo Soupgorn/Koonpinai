@@ -63,6 +63,16 @@ export function TimetableImport({ disabled, existing, onSave }: {
         <DialogTitle className="dialog-title">Import from KMITL PDF</DialogTitle>
         <DialogDescription className="dialog-description">The file is read on this device and is not uploaded. Only the classes you save are stored.</DialogDescription>
         <form onSubmit={save} className="timetable-editor-form">
+          <section className="import-source" aria-labelledby="import-source-title">
+            <h3 id="import-source-title">Where to get your PDF</h3>
+            <ol>
+              <li>Open <a href="https://regis.reg.kmitl.ac.th" target="_blank" rel="noopener noreferrer">regis.reg.kmitl.ac.th</a> and log in.</li>
+              <li>Go to <strong lang="th">การลงทะเบียน</strong> (Registration), then <strong lang="th">ตารางเรียนส่วนบุคคล</strong> (Personal timetable).</li>
+              <li>Choose the semester shown on this page, then download the <strong>PDF</strong>.</li>
+              <li>Come back here and pick the file below.</li>
+            </ol>
+            <p className="help">On a phone, the PDF is saved to your device. Return to this tab and choose it from your files.</p>
+          </section>
           <label className="field"><span>Timetable PDF</span><input type="file" accept="application/pdf" disabled={busy} onChange={e => void read(e.target.files?.[0])} /></label>
           {progress !== null && (
             <div className="import-progress">
