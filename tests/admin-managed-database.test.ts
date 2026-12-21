@@ -26,6 +26,15 @@ test("PostgreSQL managed members: authorization, consent and audit", { skip: !pr
     const db = drizzle(c), repo = createManagedMemberRepository(db), tt = createTimetableRepository(db);
     await assert.rejects(repo.saveAccess(b, a, { status: "suspended", role: "admin", deactivateConfirmed: true, sharingConfirmed: false }));
     assert.throws(() => repo.saveAccess(a, a, { status: "suspended", role: "admin", deactivateConfirmed: true, sharingConfirmed: false }));
+    const profile = { displayName: "Updated Member", nickname: "Updated", thaiName: "ทดสอบ", department: "Computer Engineering", year: 2 };
+    await assert.rejects(repo.saveProfile(b, a, profile));
+    assert.throws(() => repo.saveProfile(a, b, { ...profile, email: "other@example.test" }));
+    await repo.saveProfile(a, b, profile);
+    const updated = await c.query("SELECT display_name, nickname, thai_name, department, study_year, oidc_subject FROM members WHERE id=$1", [b]);
+    assert.deepEqual(updated.rows[0], {
+      display_name: profile.displayName, nickname: profile.nickname, thai_name: profile.thaiName,
+      department: profile.department, study_year: profile.year, oidc_subject: b,
+    });
     await assert.rejects(tt.getManaged(a, b));
     await repo.setScheduleConsent(b, true);
     await tt.getManaged(a, b);

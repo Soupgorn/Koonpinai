@@ -126,6 +126,7 @@ export function WeeklyTimetable({
             type="button"
             className={`timetable-orientation-btn ${orientation === "vertical" ? "active" : ""}`}
             aria-pressed={orientation === "vertical"}
+            disabled={!now}
             onClick={() => changeOrientation("vertical")}
           >
             <Columns3 size={15} />
@@ -135,6 +136,7 @@ export function WeeklyTimetable({
             type="button"
             className={`timetable-orientation-btn ${orientation === "horizontal" ? "active" : ""}`}
             aria-pressed={orientation === "horizontal"}
+            disabled={!now}
             onClick={() => changeOrientation("horizontal")}
           >
             <Rows3 size={15} />

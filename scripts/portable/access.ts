@@ -1,4 +1,9 @@
 import type {PoolClient} from 'pg';
+const managedRoutines = [
+ 'public.is_member_admin()',
+ 'public.can_manage_member_timetable(uuid)',
+ 'public.set_managed_member_role(uuid,public.member_role)',
+] as const;
 /** Scoped ownership/grants after a no-owner/no-acl restore. Never recreates
  * provider roles, rewrites policies or changes account records. */
 export async function configureAccess(c:PoolClient){
@@ -24,7 +29,10 @@ export async function configureAccess(c:PoolClient){
    if(!(await c.query('SELECT 1 FROM pg_policy WHERE polrelid=$1::regclass AND polname=$2',['public.'+table,name])).rowCount)await c.query(`CREATE POLICY ${name} ON public.${table} FOR ${kind} TO koonpinai_runtime ${expression}`);
   }
   if(objects.some(o=>o.relname==='student_timetables'))await c.query('REVOKE ALL ON public.student_timetables,public.timetable_entries FROM PUBLIC,koonpinai_runtime; GRANT SELECT,INSERT ON public.student_timetables,public.timetable_entries TO koonpinai_runtime; GRANT UPDATE(name,start_date,end_date,revision,updated_at) ON public.student_timetables TO koonpinai_runtime; GRANT UPDATE(course_name,course_code,section,day,start_time,end_time,room) ON public.timetable_entries TO koonpinai_runtime; GRANT DELETE ON public.timetable_entries TO koonpinai_runtime');
-  if(objects.some(o=>o.relname==='admin_audit_events'))await c.query('REVOKE ALL ON public.admin_audit_events FROM PUBLIC,koonpinai_runtime; GRANT INSERT(actor_id,target_id,action,changed_fields) ON public.admin_audit_events TO koonpinai_runtime; GRANT UPDATE(admin_schedule_opt_in_at) ON public.members TO koonpinai_runtime');
+  if(objects.some(o=>o.relname==='admin_audit_events')){
+   await c.query('REVOKE ALL ON public.admin_audit_events FROM PUBLIC,koonpinai_runtime; GRANT INSERT(actor_id,target_id,action,changed_fields) ON public.admin_audit_events TO koonpinai_runtime; GRANT UPDATE(admin_schedule_opt_in_at) ON public.members TO koonpinai_runtime');
+   for(const routine of managedRoutines)await c.query(`ALTER FUNCTION ${routine} OWNER TO koonpinai_migrator; REVOKE ALL ON FUNCTION ${routine} FROM PUBLIC; GRANT EXECUTE ON FUNCTION ${routine} TO koonpinai_runtime`);
+  }
   // Derived class counts: the runtime reads its own row only; triggers and definer functions write it.
   if(objects.some(o=>o.relname==='timetable_owners'))await c.query('REVOKE ALL ON public.timetable_owners FROM PUBLIC,koonpinai_runtime; GRANT SELECT ON public.timetable_owners TO koonpinai_runtime');
   if(objects.some(o=>o.relname==='timetable_submissions'))await c.query('REVOKE ALL ON public.terms,public.timetable_submissions FROM PUBLIC,koonpinai_runtime; GRANT SELECT,INSERT ON public.terms,public.timetable_submissions TO koonpinai_runtime; GRANT UPDATE(term_id,status,file,classes,reason,submitted_at,decided_at,decided_by) ON public.timetable_submissions TO koonpinai_runtime; GRANT UPDATE(verified_term_id) ON public.members TO koonpinai_runtime; GRANT DELETE ON public.timetable_submissions,public.student_timetables TO koonpinai_runtime; GRANT UPDATE(name,start_date,end_date) ON public.terms TO koonpinai_runtime');
@@ -43,6 +51,12 @@ export async function verifyAccess(c:PoolClient){
  if(await c.query("SELECT to_regclass('public.timetable_owners') IS NOT NULL present").then(r=>r.rows[0].present)){
   // The runtime must not write class counts; only the trigger and definer functions can.
   if((await c.query("SELECT has_table_privilege('koonpinai_runtime','public.timetable_owners','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES,MAINTAIN') unsafe")).rows[0].unsafe)throw Error('SELF_HOSTED_PRIVILEGES_UNSAFE');
+ }
+ if((await c.query("SELECT to_regclass('public.admin_audit_events') IS NOT NULL present")).rows[0].present){
+  for(const routine of managedRoutines){
+   const {rows} = await c.query("SELECT p.proowner='koonpinai_migrator'::regrole AND has_function_privilege('koonpinai_runtime',p.oid,'EXECUTE') AND NOT EXISTS(SELECT FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS safe FROM pg_proc p WHERE p.oid=to_regprocedure($1)",[routine]);
+   if(!rows[0]?.safe)throw Error('SELF_HOSTED_ADMIN_ROUTINE_PRIVILEGES_UNSAFE');
+  }
  }
  return {runtimeSafe:true,migrationCredentialsSeparate:true};
 }
