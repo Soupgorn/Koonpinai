@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EVERYONE_WEEKDAYS, groupAvailability, hasSharedSchedule } from "../src/lib/group-availability";
+import { EVERYONE_WEEKDAYS, eveningFreeTime, groupAvailability, hasSharedSchedule } from "../src/lib/group-availability";
 import { friends, sampleSessions, semester } from "../src/lib/data";
 
 const date = semester.start;
@@ -46,4 +46,23 @@ test("published empty schedules are known only within term; Everyone displays we
   assert.equal(hasSharedSchedule(empty, "2026-12-14"), false);
   assert.equal(hasSharedSchedule(missing, date), false);
   assert.deepEqual(EVERYONE_WEEKDAYS, [1, 2, 3, 4, 5]);
+});
+
+test("eveningFreeTime clips to the window, merges overlaps and ranks by free time", () => {
+  const week = [1, 2].map(day => ({ day, date: date }));
+  const session = (day: number, start: string, end: string) => ({ ...sampleSessions[0], day: day as never, start, end });
+  const base = friends[0];
+  const people = [
+    { ...base, id: "a", nickname: "A", semester, published: true, sessions: [session(1, "15:00", "17:00"), session(1, "16:30", "18:00")] },
+    { ...base, id: "b", nickname: "B", semester, published: true, sessions: [] },
+    { ...base, id: "c", nickname: "C", semester: null, published: false, sessions: [] },
+  ];
+  const rows = eveningFreeTime(people, week);
+  assert.deepEqual(rows.map(r => r.friend.id), ["b", "a", "c"]);
+  // A: busy 16:00–18:00 on Monday (overlap counted once), free all of Tuesday.
+  // Average over 2 known days: (120 + 240) / 2 = 180.
+  assert.equal(rows[1].freeMinutes, 180);
+  assert.equal(rows[1].fullDays, 1);
+  assert.equal(rows[0].freeMinutes, 240);
+  assert.equal(rows[2].knownDays, 0);
 });
