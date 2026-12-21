@@ -31,8 +31,8 @@ export const members = pgTable(
   "members",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    issuer: text("oidc_issuer").notNull(),
-    subject: text("oidc_subject").notNull(),
+    issuer: text("oidc_issuer"),
+    subject: text("oidc_subject"),
     displayName: text("display_name").notNull(),
     email: text("verified_email"),
     nickname: text("nickname").notNull().default(""),
@@ -48,6 +48,7 @@ export const members = pgTable(
       withTimezone: true,
       mode: "date",
     }),
+    adminScheduleOptInAt: timestamp("admin_schedule_opt_in_at", { withTimezone: true, mode: "date" }),
     status: approvalStatus("status").notNull().default("pending"),
     role: memberRole("role").notNull().default("member"),
     /** Semester whose timetable document an administrator last approved. */
@@ -67,6 +68,8 @@ export const members = pgTable(
   },
   (t) => [
     uniqueIndex("members_oidc_identity").on(t.issuer, t.subject),
+    uniqueIndex("members_manual_name").on(sql`lower(${t.displayName})`, sql`lower(${t.nickname})`).where(sql`${t.issuer} IS NULL`),
+    check("members_identity_kind", sql`(${t.issuer} IS NOT NULL AND ${t.subject} IS NOT NULL) OR (${t.issuer} IS NULL AND ${t.subject} IS NULL AND ${t.email} IS NULL AND ${t.role} = 'member' AND ${t.policyAcceptedAt} IS NULL AND ${t.adminScheduleOptInAt} IS NULL)`),
     check("members_study_year", sql`${t.year} IS NULL OR ${t.year} BETWEEN 1 AND 4`),
   ],
 ).enableRLS();
@@ -158,3 +161,14 @@ export const applicationSessions = pgTable(
   },
   (t) => [index("application_sessions_member").on(t.memberId)],
 ).enableRLS();
+
+
+// Durable administrative events: IDs and field names, never prior/new values.
+export const adminAuditEvents = pgTable("admin_audit_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  actorId: uuid("actor_id").notNull(),
+  targetId: uuid("target_id").notNull(),
+  action: text("action").notNull(),
+  changedFields: jsonb("changed_fields").$type<string[]>().notNull(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+}).enableRLS();

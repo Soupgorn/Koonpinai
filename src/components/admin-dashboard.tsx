@@ -54,7 +54,7 @@ export function AdminDashboard({
           {initialFriends.map((friend) => (
             <Link
               key={friend.id}
-              href={`/friends/${friend.id}`}
+              href={sample ? `/friends/${friend.id}` : `/admin/access/${friend.id}`}
               className="access-row"
             >
               <Avatar friend={friend} />

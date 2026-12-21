@@ -18,6 +18,7 @@ import { PROGRAMMES, isProgramme } from "@/lib/programme";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { AccountIdentity, AccountLink, AccountList } from "./account-parts";
 import { Button } from "./ui/button";
+import { AppearanceSettings } from "./theme-provider";
 
 function Steps({ step }: { step: number }) {
   const { profileCompleted, policyAccepted } = usePersonalPreview();
@@ -351,6 +352,7 @@ export function AccountSettings() {
         </p>
         <Button type="submit">Save changes</Button>
       </form>
+      <AppearanceSettings />
       <AccountList>
         <AccountLink
           href="/onboarding/policy"

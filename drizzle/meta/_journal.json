@@ -57,6 +57,13 @@
       "when": 1797520787780,
       "tag": "0007_study_year_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797851114193,
+      "tag": "0008_admin_member_management",
+      "breakpoints": true
     }
   ]
 }

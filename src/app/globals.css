@@ -2381,7 +2381,7 @@ input[type="time"] {
     padding: 0 3px;
   }
   .view-toggle {
-    display: none;
+    margin-inline-start: auto;
   }
   .directory-caption {
     font-size: 10px;

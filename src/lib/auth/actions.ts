@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { signIn, signOut } from "@/auth";
 import { getMemberRepository } from "@/db";
-import { requireAdmin, requireMember } from "./access";
+import { requireMember } from "./access";
 import { readAuthSettings } from "./settings";
-import { accessStatus, POLICY_VERSION, profileInput, studyYear } from "./domain";
+import { POLICY_VERSION, profileInput, studyYear } from "./domain";
 export async function signInWithKmitl() {
   if (!readAuthSettings()) redirect("/login?error=Configuration");
   try {
@@ -74,28 +74,4 @@ export async function acknowledgeSharingPolicy(
   }
   revalidatePath("/", "layout");
   redirect("/");
-}
-export async function changeMemberAccess(
-  _previous: FormState,
-  form: FormData,
-): Promise<FormState> {
-  const actor = await requireAdmin(),
-    id = form.get("memberId"),
-    status = accessStatus.safeParse(form.get("status"));
-  if (
-    typeof id !== "string" ||
-    !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id) ||
-    !status.success
-  )
-    return { error: "Choose a valid account and status." };
-  try {
-    await getMemberRepository().setStatus(actor.id, id, status.data);
-  } catch {
-    return {
-      error:
-        "Access could not be changed. You cannot change your own access here.",
-    };
-  }
-  revalidatePath("/admin/access");
-  return { error: "", success: "Account access updated." };
 }

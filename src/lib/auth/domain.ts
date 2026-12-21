@@ -28,8 +28,8 @@ export type AccessStatus = z.infer<typeof accessStatus>;
 export type ProfileInput = z.infer<typeof profileInput>;
 export interface Member {
   id: string;
-  issuer: string;
-  subject: string;
+  issuer: string | null;
+  subject: string | null;
   displayName: string;
   email: string | null;
   nickname: string;
@@ -39,6 +39,7 @@ export interface Member {
   profileCompletedAt: Date | null;
   policyVersion: string | null;
   policyAcceptedAt: Date | null;
+  adminScheduleOptInAt?: Date | null;
   status: AccessStatus;
   role: "member" | "admin";
   verifiedTermId?: string | null;

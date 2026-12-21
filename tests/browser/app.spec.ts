@@ -49,7 +49,7 @@ test("friends directory: live states, Thai search, empty results, filters and la
   if (info.project.name === "desktop") {
     await page.getByRole("button", { name: "List view" }).click();
     await expect(page.locator(".friend-list")).toBeVisible();
-    await page.getByRole("button", { name: "Grid view" }).click();
+    await page.getByRole("button", { name: "Grid view", exact: true }).click();
     await expect(page.locator(".directory-groups")).toBeVisible();
   }
   await capture(page, info.project.name);

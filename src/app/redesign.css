@@ -66,69 +66,37 @@ html {
   font-size: 37px;
   border-radius: 26px;
 }
-.theme-control {
-  display: flex;
-  position: relative;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  z-index: 25;
-}
-.theme-control button {
+.theme-switch {
   display: grid;
   place-items: center;
+  width: 44px;
   height: 44px;
-  background: transparent;
-  border-radius: 7px;
-}
-.theme-switch {
-  width: 44px;
-}
-.theme-options-trigger {
-  width: 44px;
-  color: var(--muted-foreground);
-}
-.theme-control button:hover {
-  background: var(--surface-hover);
-}
-.theme-menu {
-  position: absolute;
-  top: 52px;
-  right: 0;
-  width: 190px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px;
-  box-shadow: var(--dialog-shadow);
-  margin: 0;
+  border-radius: var(--radius);
 }
-.theme-menu legend {
-  float: left;
-  width: 100%;
-  padding: 5px 8px 9px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-.theme-menu label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 8px;
-  min-height: 44px;
-  cursor: pointer;
-  border-radius: 6px;
-}
-.theme-menu label:hover {
+.theme-switch:hover:not(:disabled) {
   background: var(--surface-hover);
 }
-.theme-menu input {
-  accent-color: var(--link);
-  width: 16px;
-  height: 16px;
+html[data-theme-reveal] * {
+  /* Keep both snapshots whole, including the normally named navigation. */
+  view-transition-name: none !important;
+  transition: none !important;
 }
-.theme-menu label > span {
-  flex: 1;
+html[data-theme-reveal]::view-transition-group(root),
+html[data-theme-reveal]::view-transition-old(root),
+html[data-theme-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-reveal]::view-transition-new(root) {
+    animation: theme-reveal 480ms var(--motion-ease-smooth) both;
+  }
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--theme-reveal-x) var(--theme-reveal-y)); }
+  to { clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y)); }
 }
 .main-container {
   max-width: 1248px;
@@ -261,6 +229,61 @@ html {
   grid-column: auto;
   border: 1px solid var(--border);
   border-radius: 16px;
+}
+.friend-compact :is(.free-people, .class-roster) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr));
+  gap: 8px;
+}
+.friend-compact .roster-head {
+  display: none;
+}
+.friend-compact .friend-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 6px 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.friend-compact .free-person {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.friend-compact .free-person .window {
+  grid-column: 2;
+  flex-flow: row wrap;
+  align-items: baseline;
+  margin: 0;
+  text-align: start;
+}
+.friend-compact .window strong {
+  font-size: 13px;
+  white-space: normal;
+}
+.friend-compact .class-row :is(.row-course, .row-next, .row-status) {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  text-align: start;
+}
+.friend-compact .row-course strong,
+.friend-compact .row-next strong,
+.friend-compact .row-next small {
+  white-space: normal;
+  overflow: visible;
+}
+.friend-compact .row-next small {
+  display: block;
+}
+.friend-compact .row-status {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+}
+.friend-compact .mobile-status,
+.friend-compact .friend-card > svg {
+  display: none;
 }
 .directory-caption {
   padding: 0;
@@ -586,15 +609,6 @@ html {
     height: 32px;
     border-radius: 11px;
   }
-  .theme-options-trigger {
-    width: 28px;
-  }
-  .theme-switch {
-    width: 36px;
-  }
-  .theme-control button {
-    height: 44px;
-  }
   .main-container {
     padding: 26px 21px 32px;
   }
@@ -689,9 +703,6 @@ html {
     padding: 10px 12px;
     gap: 8px;
   }
-  .view-toggle {
-    display: none;
-  }
   .directory-caption {
     font-size: 11px;
   }
@@ -711,14 +722,14 @@ html {
   .free-people {
     grid-template-columns: 1fr;
   }
-  .free-person {
+  .free-person:not(.friend-compact .free-person) {
     padding: 16px 14px;
     gap: 11px;
     border-right: 0 !important;
     grid-column: auto !important;
     border-bottom: 1px solid var(--border) !important;
   }
-  .free-person:last-child {
+  .free-person:last-child:not(.friend-compact .free-person) {
     border-bottom: 0 !important;
   }
   .free-person .avatar {
@@ -1162,16 +1173,7 @@ html {
     align-items: flex-end;
   }
 }
-/* Both hit areas remain at least 44px, including the preference disclosure. */
-.theme-switch,
-.theme-options-trigger {
-  width: 44px;
-}
 @media (max-width: 760px) {
-  .theme-switch,
-  .theme-options-trigger {
-    width: 44px;
-  }
   .filters {
     background: transparent;
     padding: 0;
@@ -1455,8 +1457,7 @@ html {
   margin-top: 32px;
 }
 .button,
-.input,
-.theme-control {
+.input {
   border-radius: var(--radius);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1464,13 +1465,13 @@ html {
   .filters button,
   .view-toggle button,
   .timetable-orientation-btn,
-  .theme-control > button,
+  .theme-switch,
   .day-selector button,
   button.timetable-event,
   button.agenda-event {
     transition: transform var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out);
   }
-  :is(.button, .filters button, .view-toggle button, .timetable-orientation-btn, .theme-control > button, .day-selector button, button.timetable-event, button.agenda-event):active:not(:disabled) {
+  :is(.button, .filters button, .view-toggle button, .timetable-orientation-btn, .theme-switch, .day-selector button, button.timetable-event, button.agenda-event):active:not(:disabled) {
     transform: translateY(1px);
     transition-duration: var(--motion-press);
   }
@@ -1498,10 +1499,6 @@ html {
   height: 44px;
   top: 4px;
   right: 4px;
-}
-.theme-menu {
-  animation: menu-arrive var(--motion-fast) var(--motion-ease-out);
-  transform-origin: top right;
 }
 .schedule-summary {
   background: var(--card);
@@ -1562,10 +1559,6 @@ html {
 @keyframes dialog-arrive {
   from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.98); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-@keyframes menu-arrive {
-  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 ::view-transition {
   pointer-events: none;
@@ -1769,16 +1762,14 @@ html {
 }
 
 .timetable-view {
-  animation: timetable-fade-in 200ms ease;
+  animation: timetable-fade-in var(--motion-layout) var(--motion-ease-out);
 }
 @keyframes timetable-fade-in {
   from {
-    opacity: 0;
-    transform: translateY(4px);
+    opacity: 0.68;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1960,6 +1951,13 @@ html {
  .editor-actions .button { flex-grow: 1; }
 }
 
+.add-class-button {
+  min-height: 44px;
+  gap: 8px;
+}
+.add-class-button > svg {
+  flex-shrink: 0;
+}
 .timetable-help { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0; color: var(--muted-foreground); }
 .timetable-sharing { margin: 16px 0; color: var(--muted-foreground); max-width: 75ch; }
 
@@ -2071,7 +2069,7 @@ html {
   accent-color: var(--primary);
 }
 
-/* Account: one narrow column. Theme and timetable live in the navigation, not here. */
+/* Account: one narrow column. */
 .account-page {
   width: 100%;
   max-width: 580px;
@@ -2147,6 +2145,49 @@ html {
 }
 .account-form .form-error {
   margin-top: 16px;
+}
+.appearance-settings {
+  min-width: 0;
+  margin: 20px 0 0;
+  border: 0;
+  padding: 0;
+}
+.appearance-settings legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.appearance-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.appearance-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.appearance-options label:hover {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+.appearance-options label:has(:checked) {
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.appearance-options label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .account-list {
   list-style: none;
@@ -2355,60 +2396,8 @@ html {
   box-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.42);
 }
 
-@keyframes surface-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes live-dot-pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.32);
-    opacity: 0.72;
-  }
-}
-
+/* Route entrances live in SiteChrome; status dots stay still on clock updates. */
 @media (prefers-reduced-motion: no-preference) {
-  .workspace-heading,
-  .profile-hero,
-  .admin-heading,
-  .account-identity,
-  .onboarding > aside,
-  .onboard-single > h1,
-  .approval > h1 {
-    animation: surface-enter 220ms var(--motion-spring) both;
-  }
-  .toolbar,
-  .schedule-summary,
-  .admin-subnav,
-  .account-form,
-  .onboard-form,
-  .policy-list,
-  .approval-list {
-    animation: surface-enter 240ms var(--motion-spring) 35ms both;
-  }
-  .directory-groups,
-  .friend-list,
-  .timetable-section,
-  .access-list,
-  .admin-stack,
-  .account-list {
-    animation: surface-enter 260ms var(--motion-spring) 70ms both;
-  }
-  .status-free .status-dot,
-  .status-in-class .status-dot,
-  .day-today-dot {
-    animation: live-dot-pulse 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  }
   .brand .brand-mark,
   .friend-card > svg,
   .account-row > svg,

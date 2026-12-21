@@ -157,7 +157,7 @@ test("directory icon controls offer a 44px touch target", async ({ page }, info)
   await page.goto("/");
   await page.getByRole("textbox", { name: "Search friends by nickname" }).fill("Mild");
   const controls = [page.getByRole("button", { name: "Clear search" }), page.getByRole("button", { name: "Theme preferences" })];
-  if (info.project.name === "desktop") controls.push(page.getByRole("button", { name: "Grid view" }), page.getByRole("button", { name: "List view" }));
+  if (info.project.name === "desktop") controls.push(page.getByRole("button", { name: "Grid view", exact: true }), page.getByRole("button", { name: "List view" }));
   for (const control of controls) {
     const box = await control.boundingBox();
     expect(box).not.toBeNull();

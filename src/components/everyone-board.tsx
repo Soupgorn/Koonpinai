@@ -5,7 +5,6 @@ import { CalendarDays, Columns3 } from "lucide-react";
 import type { Friend } from "@/lib/types";
 import {
   DAYS,
-  WEEK_DAYS,
   addDays,
   localParts,
   minutes,
@@ -23,13 +22,18 @@ import {
   TooltipTrigger,
 } from "./ui/tooltip";
 
-const STEP = 5;
+import {
+  EVERYONE_WEEKDAYS,
+  GROUP_AVAILABILITY_THRESHOLD,
+  groupAvailability,
+  hasSharedSchedule,
+} from "@/lib/group-availability";
 /**
  * Lengths of shared free time the viewer can pick. Each is its own range, give or take
- * 30 minutes, so 2h means 1:30 to 2:29. Anything under 1:30 never shows.
+ * 30 minutes, so 2h means 1:30 to 2:29. All includes shorter windows.
  */
 const LENGTHS = [
-  { label: "All", min: 90, max: Infinity },
+  { label: "All", min: 1, max: Infinity },
   { label: "2h", min: 90, max: 150 },
   { label: "3h", min: 150, max: 210 },
   { label: "4h+", min: 210, max: Infinity },
@@ -46,54 +50,10 @@ const span = (n: number) =>
     .filter(Boolean)
     .join(" ");
 
-/** Mirrors getAvailability: no published timetable means unknown, never free. */
-const hasTimetable = (f: Friend) =>
-  !!f.semester && f.published && (f.sessions.length > 0 || !!f.timetable);
-const inClassAt = (f: Friend, day: number, t: number) =>
-  f.sessions.some(
-    (s) => s.day === day && minutes(s.start) <= t && t < minutes(s.end),
-  );
-
 /** Thai day colours: Sun red, Mon yellow, Tue pink, Wed green, Thu orange, Fri blue, Sat purple. */
 const tone = (d: number) => ({ ["--day" as string]: `var(--day-${d})` });
-
-type Stretch = { from: number; to: number; busy: Friend[] };
-
-/** Splits a day into stretches where the same people are in class. */
-function stretches(
-  people: Friend[],
-  day: number,
-  from: number,
-  to: number,
-): Stretch[] {
-  const out: Stretch[] = [];
-  for (let t = from; t < to; t += STEP) {
-    const busy = people.filter((p) => inClassAt(p, day, t));
-    const last = out.at(-1);
-    const same =
-      last &&
-      last.busy.length === busy.length &&
-      last.busy.every((p, i) => p.id === busy[i].id);
-    if (same) last.to = t + STEP;
-    else out.push({ from: t, to: t + STEP, busy });
-  }
-  return out;
-}
-
-function Faces({ people, max = 5 }: { people: Friend[]; max?: number }) {
-  return (
-    <span className="faces" aria-hidden="true">
-      {people.slice(0, max).map((f) => (
-        <span key={f.id} className={`avatar avatar-${f.avatar} face`}>
-          {f.initials}
-        </span>
-      ))}
-      {people.length > max && (
-        <span className="face face-more">+{people.length - max}</span>
-      )}
-    </span>
-  );
-}
+const availabilityLabel = (s: ReturnType<typeof groupAvailability>[number]) =>
+  `${s.available} of ${s.eligible} available · ${Number(s.percent.toFixed(2))}%${s.unknown ? ` · ${s.unknown} unknown` : ""}`;
 
 export function EveryoneBoard({
   friends,
@@ -106,14 +66,12 @@ export function EveryoneBoard({
   const local = now ? localParts(now) : null;
   const label = sample ? fixtureLabel : (v: string) => v;
 
-  const known = friends.filter(hasTimetable);
-  const unknown = friends.filter((f) => !hasTimetable(f));
-  const days: number[] = WEEK_DAYS.filter(
-    (d) =>
-      (d >= 1 && d <= 5) ||
-      known.some((f) => f.sessions.some((s) => s.day === d)),
-  );
-  const all = known.flatMap((f) => f.sessions);
+  const days: readonly number[] = EVERYONE_WEEKDAYS;
+  const dateOn = (d: number) => local
+    ? addDays(local.date, d - ((local.day + 6) % 7 + 1))
+    : null;
+  const knownOn = (f: Friend, d: number) => hasSharedSchedule(f, dateOn(d));
+  const all = friends.flatMap(f => f.sessions.filter(s => days.includes(s.day) && knownOn(f, s.day)));
   const start = Math.min(
     480,
     ...all.map((s) => Math.floor(minutes(s.start) / 60) * 60),
@@ -151,65 +109,31 @@ export function EveryoneBoard({
     return () => observer.disconnect();
   }, []);
 
-  const counted = known.filter((f) => !excluded.has(f.id));
-  const inTerm =
-    !!local &&
-    known.some(
-      (f) => f.semester!.start <= local.date && local.date <= f.semester!.end,
-    );
+  const counted = friends.filter((f) => !excluded.has(f.id));
   const today = local && days.includes(local.day) ? local.day : null;
   const nowMinute =
-    inTerm && today !== null && local!.minute >= start && local!.minute < end
-      ? local!.minute
-      : null;
+    local && today !== null && friends.some(f => knownOn(f, today)) &&
+    local.minute >= start && local.minute < end ? local.minute : null;
   const day = pickedDay ?? today ?? days[0];
 
-  const byDay = new Map(
-    days.map((d) => [d, stretches(counted, d, start, end)]),
-  );
-  const together = (d: number) =>
-    (byDay.get(d) ?? []).filter((s) => !s.busy.length && fits(s));
-
-  // Suggestions: everyone free first, then "everyone except one" as a backup.
-  // The same time on several days becomes one row.
-  const groups = new Map<
-    string,
-    { from: number; to: number; busy: Friend[]; days: number[] }
-  >();
-  if (counted.length)
-    for (const d of days)
-      for (const s of byDay.get(d) ?? []) {
-        const wanted =
-          fits(s) &&
-          (s.busy.length === 0 || (counted.length > 2 && s.busy.length === 1));
-        if (!wanted) continue;
-        const key = `${s.from}-${s.to}-${s.busy.map((f) => f.id).join()}`;
-        const g = groups.get(key);
-        if (g) g.days.push(d);
-        else
-          groups.set(key, { from: s.from, to: s.to, busy: s.busy, days: [d] });
-      }
-  const suggestions = [...groups.values()]
-    .sort(
-      (a, b) =>
-        a.busy.length - b.busy.length ||
-        b.to - b.from - (a.to - a.from) ||
-        b.days.length - a.days.length ||
-        days.indexOf(a.days[0]) - days.indexOf(b.days[0]),
-    )
-    .slice(0, 5);
-  const dayList = (list: number[]) =>
-    list.length === days.length && days.length === 5
-      ? "Every weekday"
-      : list.length === days.length
-        ? "Every day"
-        : list.map((d) => DAYS[d].slice(0, 3)).join(", ");
-
-  const dateOf = (d: number) => {
-    if (!local) return "";
-    const offset = ((d + 6) % 7) - ((local.day + 6) % 7);
-    return String(Number(addDays(local.date, offset).slice(8)));
-  };
+  const byDay = new Map(days.map(d => [d, groupAvailability(counted, dateOn(d), d, start, end)]));
+  const together = (d: number) => (byDay.get(d) ?? []).filter(s => s.qualifies && fits(s));
+  const groups = new Map<string, ReturnType<typeof groupAvailability>[number] & { days: number[] }>();
+  const groupKey = (s: ReturnType<typeof groupAvailability>[number]) =>
+    `${s.from}-${s.to}-${s.available}-${s.unknown}`;
+  for (const d of days) {
+    for (const s of together(d)) {
+      const key = groupKey(s);
+      const group = groups.get(key);
+      if (group) group.days.push(d);
+      else groups.set(key, { ...s, days: [d] });
+    }
+  }
+  const suggestions = [...groups.values()].sort((a, b) =>
+    b.available - a.available || (b.to - b.from) - (a.to - a.from) ||
+    b.days.length - a.days.length,
+  ).slice(0, 5);
+  const dateOf = (d: number) => Number(dateOn(d)?.slice(8));
   const toggle = (id: string) =>
     setExcluded((prev) => {
       const next = new Set(prev);
@@ -239,7 +163,7 @@ export function EveryoneBoard({
       </main>
     );
 
-  const columns = [...known, ...unknown];
+  const columns = friends;
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -257,7 +181,7 @@ export function EveryoneBoard({
               className="link-button"
               onClick={() =>
                 setExcluded(
-                  excluded.size ? new Set() : new Set(known.map((f) => f.id)),
+                  excluded.size ? new Set() : new Set(friends.map((f) => f.id)),
                 )
               }
             >
@@ -265,7 +189,7 @@ export function EveryoneBoard({
             </button>
           </div>
           <div className="ev-chips">
-            {known.map((f) => (
+            {friends.map((f) => (
               <button
                 key={f.id}
                 type="button"
@@ -281,22 +205,6 @@ export function EveryoneBoard({
                 </span>
                 {f.nickname}
               </button>
-            ))}
-            {unknown.map((f) => (
-              <Tooltip key={f.id}>
-                <TooltipTrigger asChild>
-                  <span className="ev-chip is-unknown" tabIndex={0}>
-                    <span
-                      className={`avatar avatar-${f.avatar} face`}
-                      aria-hidden="true"
-                    >
-                      {f.initials}
-                    </span>
-                    {f.nickname}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top">No timetable</TooltipContent>
-              </Tooltip>
             ))}
           </div>
         </section>
@@ -314,7 +222,7 @@ export function EveryoneBoard({
             <div
               className="ev-length"
               role="radiogroup"
-              aria-label="Shortest free time"
+              aria-label="Availability duration"
             >
               {LENGTHS.map((l, i) => (
                 <button
@@ -334,19 +242,17 @@ export function EveryoneBoard({
             <div className="ov">
               <section className="ov-card" aria-labelledby="best-title">
                 <h2 id="best-title">Best times to meet</h2>
+                {!suggestions.length && <p>No times with at least {GROUP_AVAILABILITY_THRESHOLD * 100}% available.</p>}
                 {suggestions.length > 0 && (
                   <ol className="best-list">
                     {suggestions.map((s) => {
                       return (
                         <li
-                          key={`${s.from}-${s.to}-${s.busy.map((f) => f.id).join()}`}
+                          key={groupKey(s)}
                         >
                           <button
                             type="button"
-                            className={cn(
-                              "best-row",
-                              s.busy.length && "is-backup",
-                            )}
+                            className="best-row"
                             onClick={() => openDay(s.days[0])}
                           >
                             <span className="best-when tnum">
@@ -360,7 +266,7 @@ export function EveryoneBoard({
                                       <i key={d} style={tone(d)} />
                                     ))}
                                   </span>
-                                  {dayList(s.days)}
+                                  Every weekday
                                 </span>
                               ) : (
                                 s.days.map((d) => (
@@ -375,12 +281,7 @@ export function EveryoneBoard({
                                 ))
                               )}
                             </span>
-                            {s.busy.length > 0 && (
-                              <span className="best-who">
-                                <Faces people={s.busy} />
-                                <span>Except {s.busy[0].nickname}</span>
-                              </span>
-                            )}
+                            <span className="best-who">{availabilityLabel(s)}</span>
                             <span className="best-length">
                               {span(s.to - s.from)}
                             </span>
@@ -393,7 +294,7 @@ export function EveryoneBoard({
               </section>
 
               <section className="ov-card" aria-labelledby="week-title">
-                <h2 id="week-title">Free together each day</h2>
+                <h2 id="week-title">Group availability by day</h2>
                 <div
                   className={cn("week-table", guide && "is-guided")}
                   onMouseLeave={() => setGuide(null)}
@@ -401,8 +302,7 @@ export function EveryoneBoard({
                   <div
                     className={cn(
                       "week-scale",
-                      barWidth > 0 &&
-                        barWidth / (length / 60) < 40 &&
+                      barWidth / (length / 60) < 40 &&
                         "is-tight",
                     )}
                     aria-hidden="true"
@@ -448,7 +348,7 @@ export function EveryoneBoard({
                                 ? long
                                     .map(
                                       (w) =>
-                                        `${clock(w.from)} to ${clock(w.to)}`,
+                                        `${clock(w.from)} to ${clock(w.to)}: ${availabilityLabel(w)}`,
                                     )
                                     .join(", ")
                                 : "no shared time"
@@ -456,7 +356,7 @@ export function EveryoneBoard({
                           >
                             <i className="day-dot" aria-hidden="true" />
                             <b>{DAYS[d].slice(0, 3)}</b>
-                            {inTerm && (
+                            {local && (
                               <span className="tnum">{dateOf(d)}</span>
                             )}
                           </button>
@@ -479,7 +379,7 @@ export function EveryoneBoard({
                                   />
                                 </TooltipTrigger>
                                 <TooltipContent side="top" className="tnum">
-                                  {clock(s.from)}–{clock(s.to)}
+                                  {clock(s.from)}–{clock(s.to)} · {availabilityLabel(s)}
                                 </TooltipContent>
                               </Tooltip>
                             ))}
@@ -575,19 +475,23 @@ export function EveryoneBoard({
                   {together(day).map((s) => (
                     <div
                       key={s.from}
+                      role="img"
+                      aria-label={`${clock(s.from)} to ${clock(s.to)}: ${availabilityLabel(s)}`}
                       className="sbs-window"
                       style={{
                         top: ((s.from - start) / 60) * HOUR_PX,
                         height: ((s.to - s.from) / 60) * HOUR_PX,
                       }}
                     >
-                      <span className="tnum">
-                        {clock(s.from)}–{clock(s.to)}
-                      </span>
+                      {s.to - s.from >= 30 && (
+                        <span className="tnum" aria-hidden="true">
+                          {clock(s.from)}–{clock(s.to)} · {availabilityLabel(s)}
+                        </span>
+                      )}
                     </div>
                   ))}
                   {columns.map((f) => {
-                    const isUnknown = !hasTimetable(f);
+                    const isUnknown = !knownOn(f, day);
                     return (
                       <div
                         key={f.id}
@@ -598,7 +502,7 @@ export function EveryoneBoard({
                         )}
                       >
                         {isUnknown && (
-                          <span className="sbs-empty">No timetable shared</span>
+                          <span className="sbs-empty">Availability unknown</span>
                         )}
                         {!isUnknown &&
                           placeOverlaps(

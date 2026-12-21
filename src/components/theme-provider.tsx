@@ -1,8 +1,9 @@
 "use client";
 
 import { ThemeProvider as NextThemeProvider, useTheme } from "next-themes";
-import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useRef, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
@@ -17,81 +18,119 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-const subscribe = () => () => {};
+function subscribe() {
+  return () => {};
+}
+
+function useMounted() {
+  return useSyncExternalStore(subscribe, () => true, () => false);
+}
+
+type ManualTheme = "dark" | "light";
+
 export function ThemeControl() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
-  const mounted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useMounted();
+  const reveal = useRef<{ transition: ViewTransition; theme: ManualTheme }>(null);
   const dark = mounted && resolvedTheme === "dark";
-  useEffect(() => {
-    if (!open) return;
-    function dismiss(event: PointerEvent) {
-      if (!container.current?.contains(event.target as Node)) setOpen(false);
+  const label = dark ? "Switch to Light Mode" : "Switch to Dark Mode";
+
+  function toggle(button: HTMLButtonElement) {
+    const theme = (reveal.current?.theme ?? resolvedTheme) === "dark" ? "light" : "dark";
+    if (reveal.current) {
+      // Skip the old snapshot on rapid input; its pending callback must not overwrite this choice.
+      reveal.current.transition.skipTransition();
+      reveal.current = null;
+      clearReveal();
+      flushSync(() => setTheme(theme));
+      return;
     }
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [open]);
+
+    if (
+      typeof document.startViewTransition !== "function" ||
+      !CSS.supports("selector(::view-transition-new(root))") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setTheme(theme);
+      return;
+    }
+
+    const root = document.documentElement;
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.style.setProperty("--theme-reveal-x", `${x}px`);
+    root.style.setProperty("--theme-reveal-y", `${y}px`);
+    root.style.setProperty("--theme-reveal-radius", `${radius}px`);
+    root.dataset.themeReveal = "";
+
+    const transition = document.startViewTransition(() => {
+      if (reveal.current?.transition === transition) {
+        flushSync(() => setTheme(theme));
+      }
+    });
+    reveal.current = { transition, theme };
+    const finish = () => {
+      if (reveal.current?.transition === transition) {
+        reveal.current = null;
+        clearReveal();
+      }
+    };
+    void transition.ready.catch(() => {});
+    void transition.finished.then(finish, finish);
+  }
+
   return (
-    <div
-      className="theme-control"
-      ref={container}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          setOpen(false);
-          trigger.current?.focus();
-        }
-      }}
+    <button
+      className="theme-switch"
+      type="button"
+      disabled={!mounted}
+      onClick={(event) => toggle(event.currentTarget)}
+      aria-label={label}
+      title={label}
     >
-      <button
-        className="theme-switch"
-        disabled={!mounted}
-        onClick={() => setTheme(dark ? "light" : "dark")}
-        aria-label={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-        title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-      >
-        {dark ? <Sun size={19} /> : <Moon size={19} />}
-      </button>
-      <button
-        className="theme-options-trigger"
-        ref={trigger}
-        aria-label="Theme preferences"
-        aria-expanded={open}
-        aria-controls="theme-preferences"
-        onClick={() => setOpen(!open)}
-      >
-        <ChevronDown size={13} />
-      </button>
-      {open && (
-        <fieldset id="theme-preferences" className="theme-menu">
-          <legend>Appearance</legend>
-          {(
-            [
-              ["light", "Light", Sun],
-              ["dark", "Dark", Moon],
-              ["system", "System", Monitor],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name="theme"
-                value={value}
-                checked={theme === value}
-                onChange={() => setTheme(value)}
-              />
-              <Icon size={16} />
-              <span>{label}</span>
-              {theme === value && <Check size={15} />}
-            </label>
-          ))}
-        </fieldset>
-      )}
-    </div>
+      {dark ? <Sun size={19} aria-hidden /> : <Moon size={19} aria-hidden />}
+    </button>
+  );
+}
+
+function clearReveal() {
+  const root = document.documentElement;
+  delete root.dataset.themeReveal;
+  root.style.removeProperty("--theme-reveal-x");
+  root.style.removeProperty("--theme-reveal-y");
+  root.style.removeProperty("--theme-reveal-radius");
+}
+
+const preferences = [
+  ["light", "Light", Sun],
+  ["dark", "Dark", Moon],
+  ["system", "System", Monitor],
+] as const;
+
+export function AppearanceSettings() {
+  const { theme, setTheme } = useTheme();
+  const mounted = useMounted();
+  return (
+    <fieldset id="theme-preferences" className="appearance-settings" disabled={!mounted}>
+      <legend>Appearance</legend>
+      <div className="appearance-options">
+        {preferences.map(([value, label, Icon]) => (
+          <label key={value}>
+            <input
+              className="sr-only"
+              type="radio"
+              name="theme"
+              value={value}
+              checked={mounted && theme === value}
+              onChange={() => setTheme(value)}
+            />
+            <Icon size={16} aria-hidden />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

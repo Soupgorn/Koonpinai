@@ -12,7 +12,6 @@ export function createMemberRepository(db: NodePgDatabase): MemberRepository {
           .onConflictDoUpdate({
             target: [members.issuer, members.subject],
             set: {
-              displayName: identity.displayName,
               email: identity.email,
               lastLoginAt: new Date(),
               updatedAt: new Date(),
