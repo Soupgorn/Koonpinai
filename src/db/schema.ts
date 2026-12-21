@@ -98,9 +98,13 @@ export const timetableEntries = pgTable("timetable_entries", {
   start: time("start_time", { precision: 0 }).notNull(),
   end: time("end_time", { precision: 0 }).notNull(),
   room: text("room").notNull().default(""),
+  /** Set for a one-off class that applies to this date only; null for a weekly class. */
+  onDate: date("on_date"),
 }, t => [
   index("timetable_entries_owner").on(t.memberId),
-  uniqueIndex("timetable_entries_duplicate").on(t.memberId, t.courseName, t.courseCode, t.section, t.day, t.start, t.end, t.room),
+  // The database index is NULLS NOT DISTINCT (migration 0009); this builder cannot express that.
+  uniqueIndex("timetable_entries_duplicate").on(t.memberId, t.courseName, t.courseCode, t.section, t.day, t.start, t.end, t.room, t.onDate),
+  check("entry_on_date_weekday", sql`${t.onDate} IS NULL OR extract(dow from ${t.onDate}) = ${t.day}`),
   check("entry_name", sql`length(btrim(${t.courseName})) BETWEEN 1 AND 240`),
   check("entry_optional_lengths", sql`length(${t.courseCode}) <= 64 AND length(${t.section}) <= 24 AND length(${t.room}) <= 160`),
   check("entry_weekday", sql`${t.day} BETWEEN 0 AND 6`),

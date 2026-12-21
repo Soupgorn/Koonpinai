@@ -8,9 +8,11 @@ import {
   addDays,
   localParts,
   minutes,
+  occursOn,
   placeOverlaps,
 } from "@/lib/schedule";
 import { fixtureLabel } from "@/lib/display";
+import { YEARS, yearLabel } from "@/lib/year";
 import { cn } from "@/lib/utils";
 import { useClock } from "./clock-provider";
 import { DateDisplay } from "./shared";
@@ -25,6 +27,7 @@ import {
 import {
   EVERYONE_WEEKDAYS,
   GROUP_AVAILABILITY_THRESHOLD,
+  eveningFreeTime,
   groupAvailability,
   hasSharedSchedule,
 } from "@/lib/group-availability";
@@ -56,7 +59,7 @@ const availabilityLabel = (s: ReturnType<typeof groupAvailability>[number]) =>
   `${s.available} of ${s.eligible} available · ${Number(s.percent.toFixed(2))}%${s.unknown ? ` · ${s.unknown} unknown` : ""}`;
 
 export function EveryoneBoard({
-  friends,
+  friends: everyone,
   sample = false,
 }: {
   friends: Friend[];
@@ -65,6 +68,10 @@ export function EveryoneBoard({
   const { now } = useClock();
   const local = now ? localParts(now) : null;
   const label = sample ? fixtureLabel : (v: string) => v;
+  const [year, setYear] = useState<number | "all">("all");
+  const friends = everyone.filter((f) => year === "all" || f.year === year);
+  // "After class" narrows every view to 16:00–20:00 and drops the length choice.
+  const [evening, setEvening] = useState(false);
 
   const days: readonly number[] = EVERYONE_WEEKDAYS;
   const dateOn = (d: number) => local
@@ -72,15 +79,17 @@ export function EveryoneBoard({
     : null;
   const knownOn = (f: Friend, d: number) => hasSharedSchedule(f, dateOn(d));
   const all = friends.flatMap(f => f.sessions.filter(s => days.includes(s.day) && knownOn(f, s.day)));
-  const start = Math.min(
+  const dayStart = Math.min(
     480,
     ...all.map((s) => Math.floor(minutes(s.start) / 60) * 60),
   );
   // Classes run until 20:00 at the latest, so free time after the last class counts in full.
-  const end = Math.max(
+  const dayEnd = Math.max(
     1200,
     ...all.map((s) => Math.ceil(minutes(s.end) / 60) * 60),
   );
+  const start = evening ? 960 : dayStart;
+  const end = evening ? 1200 : dayEnd;
   const length = end - start;
   const hours = Array.from({ length: length / 60 }, (_, i) => start + i * 60);
   const pct = (t: number) => `${((t - start) / length) * 100}%`;
@@ -89,7 +98,7 @@ export function EveryoneBoard({
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
   const [pickedDay, setPickedDay] = useState<number | null>(null);
   const [lengthPick, setLengthPick] = useState(0);
-  const { min, max } = LENGTHS[lengthPick];
+  const { min, max } = evening ? { min: 60, max: Infinity } : LENGTHS[lengthPick];
   const fits = (s: { from: number; to: number }) =>
     s.to - s.from >= min && s.to - s.from < max;
   // Bar width decides how many hour labels fit on the scale.
@@ -146,7 +155,7 @@ export function EveryoneBoard({
     setView("day");
   };
 
-  if (!friends.length)
+  if (!everyone.length)
     return (
       <main id="main" className="main-container everyone">
         <section className="workspace-heading">
@@ -159,6 +168,34 @@ export function EveryoneBoard({
             When approved friends add their timetables, everyone appears here
             together.
           </p>
+        </div>
+      </main>
+    );
+
+  const yearFilter = (
+    <div className="filters year-filters" role="group" aria-label="Filter by year">
+      <button aria-pressed={year === "all"} onClick={() => setYear("all")}>
+        All years
+      </button>
+      {YEARS.map((y) => (
+        <button key={y} aria-pressed={year === y} onClick={() => setYear(y)}>
+          {yearLabel(y)}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (!friends.length)
+    return (
+      <main id="main" className="main-container everyone">
+        <section className="workspace-heading">
+          <h1>Everyone</h1>
+          <DateDisplay />
+        </section>
+        {yearFilter}
+        <div className="directory-empty">
+          <h2>No one in {yearLabel(year as number)} has shared a timetable yet</h2>
+          <p>Choose another year, or show all years.</p>
         </div>
       </main>
     );
@@ -188,6 +225,7 @@ export function EveryoneBoard({
               {excluded.size ? "Select all" : "Clear"}
             </button>
           </div>
+          {yearFilter}
           <div className="ev-chips">
             {friends.map((f) => (
               <button
@@ -219,6 +257,23 @@ export function EveryoneBoard({
                 <Columns3 /> Side by side
               </TabsTrigger>
             </TabsList>
+            <div className="ev-length" role="radiogroup" aria-label="Time window">
+              {[
+                { label: "All day", value: false },
+                { label: "After 16:00", value: true },
+              ].map((w) => (
+                <button
+                  key={w.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={evening === w.value}
+                  onClick={() => setEvening(w.value)}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+            {!evening && (
             <div
               className="ev-length"
               role="radiogroup"
@@ -236,12 +291,43 @@ export function EveryoneBoard({
                 </button>
               ))}
             </div>
+            )}
           </div>
 
           <TabsContent value="overview">
             <div className="ov">
+              {evening && (
+                <section className="ov-card" aria-labelledby="evening-title">
+                  <h2 id="evening-title">Most free after class</h2>
+                  <p className="ov-note">Average free time from 16:00 to 20:00 on weekdays.</p>
+                  <ol className="best-list">
+                    {eveningFreeTime(counted, days.map((d) => ({ day: d, date: dateOn(d) })))
+                      .filter((r) => r.knownDays > 0)
+                      .slice(0, 8)
+                      .map((r) => (
+                        <li key={r.friend.id}>
+                          <div className="best-row">
+                            <span className="best-who">
+                              <span className={`avatar avatar-${r.friend.avatar} face`} aria-hidden="true">{r.friend.initials}</span>
+                              <span>{label(r.friend.nickname)} · {yearLabel(r.friend.year)}</span>
+                            </span>
+                            <span className="best-length tnum">{span(r.freeMinutes)} free</span>
+                            <span className="best-days">{r.fullDays} fully free {r.fullDays === 1 ? "evening" : "evenings"}</span>
+                          </div>
+                        </li>
+                      ))}
+                  </ol>
+                  {eveningFreeTime(counted, days.map((d) => ({ day: d, date: dateOn(d) })))
+                    .some((r) => r.knownDays === 0) && (
+                    <p className="ov-note">
+                      No timetable this week: {eveningFreeTime(counted, days.map((d) => ({ day: d, date: dateOn(d) })))
+                        .filter((r) => r.knownDays === 0).map((r) => label(r.friend.nickname)).join(", ")}
+                    </p>
+                  )}
+                </section>
+              )}
               <section className="ov-card" aria-labelledby="best-title">
-                <h2 id="best-title">Best times to meet</h2>
+                <h2 id="best-title">{evening ? "Best times after class" : "Best times to meet"}</h2>
                 {!suggestions.length && <p>No times with at least {GROUP_AVAILABILITY_THRESHOLD * 100}% available.</p>}
                 {suggestions.length > 0 && (
                   <ol className="best-list">
@@ -506,7 +592,7 @@ export function EveryoneBoard({
                         )}
                         {!isUnknown &&
                           placeOverlaps(
-                            f.sessions.filter((s) => s.day === day),
+                            f.sessions.filter((s) => s.day === day && occursOn(s, dateOn(day))),
                           ).map(({ session: s, lane, lanes }) => (
                             <Link
                               key={s.id}

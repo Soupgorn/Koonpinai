@@ -44,9 +44,19 @@ export function addDays(date: string, n: number) {
 export function timestamp(date: string, time: string) {
   return new Date(`${date}T${time}:00+07:00`).getTime();
 }
-export function daySessions(friend: Friend, day: number) {
+/** A weekly class happens on every date of its weekday; a one-off class only on its own date. */
+export function occursOn(session: ClassSession, date: string | null) {
+  return !session.date || session.date === date;
+}
+/** The date of the given weekday in the Monday-first week that contains `now` (Bangkok time). */
+export function dateOfWeekday(now: Date, day: number) {
+  const local = localParts(now);
+  return addDays(local.date, ((day + 6) % 7) - ((local.day + 6) % 7));
+}
+/** Classes on one weekday. Pass the real date so one-off classes appear only on their day. */
+export function daySessions(friend: Friend, day: number, date: string | null) {
   return friend.sessions
-    .filter((s) => s.day === day)
+    .filter((s) => s.day === day && occursOn(s, date))
     .sort((a, b) => minutes(a.start) - minutes(b.start));
 }
 export function getAvailability(friend: Friend, now: Date): Availability {
@@ -65,7 +75,7 @@ export function getAvailability(friend: Friend, now: Date): Availability {
     const date = addDays(firstDate, i);
     if (date > friend.semester.end) break;
     const day = new Date(`${date}T12:00:00Z`).getUTCDay();
-    for (const session of daySessions(friend, day)) {
+    for (const session of daySessions(friend, day, date)) {
       const startsAt = timestamp(date, session.start);
       if (startsAt > now.getTime() && (!next || startsAt < next.startsAt))
         next = {
@@ -78,7 +88,7 @@ export function getAvailability(friend: Friend, now: Date): Availability {
   }
   if (local.date < friend.semester.start || local.date > friend.semester.end)
     return { kind: "out-of-term", ...empty, next };
-  const today = daySessions(friend, local.day);
+  const today = daySessions(friend, local.day, local.date);
   const current = today.filter(
     (s) => minutes(s.start) <= local.minute && local.minute < minutes(s.end),
   );

@@ -82,8 +82,10 @@ test('pinned 0002 creates exactly the final Drizzle timetable columns and checks
  for(const table of [studentTimetables,timetableEntries]){
   const c=getTableConfig(table),body=sql.match(new RegExp('CREATE TABLE "'+c.name+'" \\(([\\s\\S]*?)\\n\\);'))![1];
   const columns=[...body.matchAll(/^\s*"([^"]+)" /gm)].map(m=>m[1]);
-  assert.deepEqual(columns,c.columns.map(column=>column.name));
-  for(const check of c.checks)assert.ok(body.includes('CONSTRAINT "'+check.name+'" CHECK'));
+  // Columns and checks added by later migrations (0009 one-off classes) are not in 0002.
+  const addedLater=new Set(['on_date','entry_on_date_weekday']);
+  assert.deepEqual(columns,c.columns.map(column=>column.name).filter(n=>!addedLater.has(n)));
+  for(const check of c.checks.filter(check=>!addedLater.has(check.name)))assert.ok(body.includes('CONSTRAINT "'+check.name+'" CHECK'));
   assert.ok(sql.includes('ALTER TABLE public.'+c.name+' FORCE ROW LEVEL SECURITY'));
  }
  assert.ok(!/CREATE (?:TABLE|TYPE) "?(application_settings|timetable_sync)/i.test(sql));

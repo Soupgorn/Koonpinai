@@ -9,6 +9,8 @@ export interface ClassSession {
   end: string;
   room: string;
   color: number;
+  /** Set for a one-off class: it applies to this date only (YYYY-MM-DD). */
+  date?: string;
 }
 export interface Semester {
   name: string;

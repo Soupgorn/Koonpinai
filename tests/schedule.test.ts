@@ -174,3 +174,23 @@ test("realistically complete sample validates and overlap detection is day-aware
   assert.equal(overlapCount(bean.sessions), 0);
   assert.equal(overlapCount(friends.find((f) => f.id === "oak")!.sessions), 1);
 });
+
+test("one-off classes apply only on their own date; weekly ones on every matching weekday", async () => {
+  const { occursOn, dateOfWeekday, daySessions } = await import("../src/lib/schedule");
+  const { entryInput, conflicts } = await import("../src/lib/timetable/model");
+  assert.equal(occursOn({ date: "2026-12-21" } as never, "2026-12-21"), true);
+  assert.equal(occursOn({ date: "2026-12-21" } as never, "2026-12-28"), false);
+  assert.equal(occursOn({} as never, "2026-12-28"), true);
+  // 2026-12-18 is a Friday; the Monday of its week is 14 December.
+  assert.equal(dateOfWeekday(new Date("2026-12-18T05:00:00Z"), 1), "2026-12-14");
+  const friend = { sessions: [
+    { id: "w", day: 1, start: "09:00", end: "10:00", date: undefined },
+    { id: "o", day: 1, start: "11:00", end: "12:00", date: "2026-12-21" },
+  ] } as never;
+  assert.deepEqual(daySessions(friend, 1, "2026-12-21").map((s: { id: string }) => s.id), ["w", "o"]);
+  assert.deepEqual(daySessions(friend, 1, "2026-12-28").map((s: { id: string }) => s.id), ["w"]);
+  assert.equal(conflicts({ day: 1, start: "09:30", end: "10:30", date: "2026-12-21" }, { day: 1, start: "09:00", end: "10:00" }), true);
+  assert.equal(conflicts({ day: 1, start: "11:00", end: "12:00", date: "2026-12-21" }, { day: 1, start: "11:00", end: "12:00", date: "2026-12-28" }), false);
+  assert.equal(entryInput.safeParse({ name: "x", day: 2, start: "09:00", end: "10:00", date: "2026-12-21", revision: 0 }).success, false);
+  assert.equal(entryInput.safeParse({ name: "x", day: 1, start: "09:00", end: "10:00", date: "2026-12-21", revision: 0 }).success, true);
+});
