@@ -1,4 +1,4 @@
-import { CELL_NAMES, extractJpegs, findCells, parseRow, readCell, type Cells, type ImportedClass, type Model } from "./import";
+import { extractJpegs, findCells, readList, type ImportedClass, type Model } from "./import";
 
 /** Runs entirely in the browser: the PDF is never uploaded. */
 export async function readTimetablePdf(file: File, progress: (percent: number) => void): Promise<ImportedClass[]> {
@@ -28,21 +28,17 @@ export async function readTimetablePdf(file: File, progress: (percent: number) =
     const classes: ImportedClass[] = [];
     let done = 0;
     for (const { canvas, rows } of lists) {
-      for (const row of rows) {
-        const cells = {} as Cells;
-        for (const name of CELL_NAMES) {
-          // Twice the size: measured best on real files (1x and 3x both misread more).
-          const box = row[name];
-          cell.width = box.width * 2; cell.height = box.height * 2;
+      classes.push(...await readList(rows,
+        (box, zoom) => {
+          cell.width = Math.round(box.width * zoom); cell.height = Math.round(box.height * zoom);
           cell.getContext("2d")!.drawImage(canvas, box.left, box.top, box.width, box.height, 0, 0, cell.width, cell.height);
-          cells[name] = await readCell(name, async model => {
-            const { data } = await workers[model].recognize(cell, {}, { text: true, blocks: true });
-            return { text: data.text, words: (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))) };
-          });
-        }
-        classes.push(...parseRow(cells));
-        progress(Math.round((++done / total) * 100));
-      }
+          return cell;
+        },
+        async (model, image) => {
+          const { data } = await workers[model].recognize(image, {}, { text: true, blocks: true });
+          return { text: data.text, words: (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))) };
+        },
+        () => progress(Math.round((++done / total) * 100))));
     }
     return classes;
   } finally {

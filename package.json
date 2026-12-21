@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
+    "bench:import:render": "tsx scripts/import-bench/render-all.ts",
+    "bench:import": "tsx scripts/import-bench/run.ts",
     "test:auth:e2e": "playwright test --config playwright.auth.config.ts",
     "test:auth:db": "tsx --test tests/auth-database.test.ts",
     "test:auth:production": "node scripts/check-auth-production.mjs",
