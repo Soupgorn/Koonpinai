@@ -37,3 +37,5 @@ Only mark changes verified against completed checks. Existing code inspected but
 - Unit suite: 142 passed, 3 opt-in skips with a temporary directory outside the checkout.
 - Discardable loopback PostgreSQL 17: managed-member suite passed under the runtime role, covering actor/target checks, repeat-grant rejection, consent and audit events. The test container was removed.
 - Authenticated Add Admin browser submission and full visual baseline review are not signed off. No live SSO used.
+- Production build completed successfully from an isolated export of implementation commit `89eb200`. Running dev browser fixtures and production build simultaneously in one checkout can race on Next.js generated types.
+- The later 38-case acceptance run was terminated before Playwright printed a summary. It does not replace the completed focused run. Compact Grid screenshots were captured separately in both themes at 390px and 1440px, showing 2 and 5 columns respectively and no horizontal overflow (`output/v4-ui/`).
