@@ -54,6 +54,16 @@ export async function saveManagedAccess(id: string, _: FormState, form: FormData
   revalidatePath("/", "layout");
   return { error: "", success: "Account access saved." };
 }
+export async function addAdministrator(_: FormState, form: FormData): Promise<FormState> {
+  const actor = await requireAdmin();
+  const id = form.get("memberId");
+  if (typeof id !== "string" || !id) return { error: "Choose a member." };
+  try {
+    await getManagedMemberRepository().grantAdmin(actor.id, id);
+  } catch (error) { return formError(error); }
+  revalidatePath("/", "layout");
+  return { error: "", success: "Administrator access added." };
+}
 export async function setAdminScheduleConsent(_: FormState, form: FormData): Promise<FormState> {
   const actor = await requireMember();
   const enabled = form.get("consent");

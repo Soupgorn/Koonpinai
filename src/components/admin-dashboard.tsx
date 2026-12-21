@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import type { Friend } from "@/lib/types";
@@ -5,6 +8,7 @@ import { Avatar } from "./shared";
 import { AdminShell } from "./semester-admin";
 import { AddClassesFirst } from "./add-classes-first";
 import { Button } from "./ui/button";
+import { SearchInput } from "./ui/search-input";
 
 export function DemoNotice() {
   return (
@@ -24,11 +28,16 @@ export function AdminDashboard({
   locked = false,
   sample = false,
 }: {
-  initialFriends: Friend[];
+  initialFriends: (Pick<Friend, "id" | "nickname" | "thaiName" | "department" | "avatar" | "initials"> & { classCount: number | null })[];
   /** Admins follow the same rule as students: add a class before seeing anyone else. */
   locked?: boolean;
   sample?: boolean;
 }) {
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLocaleLowerCase();
+  const matching = initialFriends.filter(({ nickname, thaiName }) =>
+    `${nickname} ${thaiName}`.toLocaleLowerCase().includes(search),
+  );
   return (
     <AdminShell
       current="/admin"
@@ -46,12 +55,19 @@ export function AdminDashboard({
     >
       <section aria-label="Active member timetables">
         <div className="section-heading">
-          <div>
-            <h2>Active members</h2>
-          </div>
+          <h2>Active members</h2>
+          {!locked && (
+            <SearchInput
+              aria-label="Search active members"
+              placeholder="Search members"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onClear={query ? () => setQuery("") : undefined}
+            />
+          )}
         </div>
         {locked ? <AddClassesFirst embedded /> : <div className="access-list">
-          {initialFriends.map((friend) => (
+          {matching.map((friend) => (
             <Link
               key={friend.id}
               href={sample ? `/friends/${friend.id}` : `/admin/access/${friend.id}`}
@@ -64,12 +80,12 @@ export function AdminDashboard({
                 </strong>
                 <p>{friend.department}</p>
               </div>
-              <span>{friend.published ? `${friend.sessions.length} classes` : "No timetable yet"}</span>
+              <span>{friend.classCount === null ? "No timetable yet" : `${friend.classCount} classes`}</span>
             </Link>
           ))}
-          {!initialFriends.length && (
+          {!matching.length && (
             <div className="empty-state">
-              <h3>No active members yet.</h3>
+              <h3>{search ? "No matching members" : "No active members yet"}</h3>
             </div>
           )}
         </div>}

@@ -17,8 +17,17 @@ test("compact directory preserves filters, search and preference", async ({ page
   await expect(search).toHaveValue(" ");
   const cards = page.locator(".friend-compact .friend-card");
   await expect(cards).toHaveCount(5);
-  const card = await cards.first().boundingBox();
-  expect(card?.width).toBeGreaterThan(185);
+  const first = await cards.nth(0).boundingBox();
+  const second = await cards.nth(1).boundingBox();
+  expect(first).not.toBeNull();
+  expect(second).not.toBeNull();
+  expect(first!.width).toBeGreaterThanOrEqual(148);
+  expect(second!.y).toBe(first!.y);
+  await expect(cards.first()).toHaveAccessibleName(/\S/);
+  await search.fill("Mild");
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
   await page.reload();
   await expect(compact).toHaveAttribute("aria-pressed", "true");
 
@@ -101,4 +110,30 @@ test("timetable orientation preserves class count and preference", async ({ page
   await expect(controls.getByRole("button", { name: "Horizontal" })).toHaveAttribute("aria-pressed", "true");
   await controls.getByRole("button", { name: "Vertical" }).click();
   await expect(vertical).toHaveCount(count);
+});
+
+test("directory view changes animate card geometry only with motion enabled", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      if (this.matches(".friend-card") && Array.isArray(frames) && frames[0]?.transform?.toString().includes("scale(")) {
+        animation.pause();
+        animation.currentTime = Number(animation.effect?.getComputedTiming().duration) / 2;
+      }
+      return animation;
+    };
+  });
+  await page.clock.install({ time: new Date("2026-10-20T10:30:00+07:00") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compact grid view" }).click();
+  await expect.poll(() => page.locator(".compact-friend-card").evaluateAll(cards =>
+    cards.some(card => getComputedStyle(card).transform !== "none"),
+  )).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "List view" }).click();
+  await expect.poll(() => page.locator(".friend-list .friend-card").evaluateAll(cards =>
+    cards.length > 0 && cards.every(card => card.getAnimations().length === 0),
+  )).toBe(true);
 });

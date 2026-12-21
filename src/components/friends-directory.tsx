@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,15 +8,14 @@ import {
   Grid3X3,
   LayoutGrid,
   List,
-  Search,
   SearchX,
-  X,
 } from "lucide-react";
 import type { Availability, Friend } from "@/lib/types";
 import { getAvailability, localParts, nextLabel } from "@/lib/schedule";
 import { fixtureLabel } from "@/lib/display";
 import { YEARS, yearLabel } from "@/lib/year";
 import { useClock } from "./clock-provider";
+import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 
 
 import {
@@ -26,7 +25,7 @@ import {
   StatusBadge,
 } from "./shared";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { SearchInput } from "./ui/search-input";
 import { BrandMark } from "./brand";
 
 const DIRECTORY_VIEW_KEY = "koonpinai-directory-view";
@@ -58,6 +57,18 @@ function subscribeView(listener: () => void) {
 }
 
 type Entry = { friend: Friend; status: Availability };
+function CompactFriendCard({ friend, status, sample }: Entry & { sample: boolean }) {
+  const current = status.current[0];
+  const label = sample ? fixtureLabel : (value: string) => value;
+  return (
+    <Link href={`/friends/${friend.id}`} className="friend-card compact-friend-card">
+      <Avatar friend={friend} transition />
+      <strong className="compact-friend-name">{friend.nickname}</strong>
+      <StatusBadge kind={status.kind} />
+      {current && <span className="compact-current-class">{label(current.name)}</span>}
+    </Link>
+  );
+}
 function FreePerson({ friend, status, now }: Entry & { now: Date }) {
   const sameDay = status.next?.date === localParts(now).date;
   const remaining = status.next
@@ -167,9 +178,51 @@ export function FriendsDirectory({
   const [selectedView, setSelectedView] = useState<DirectoryView | null>(null);
   const view = selectedView ?? storedView;
   const groups = useRef<HTMLDivElement>(null);
-  const layoutAnimation = useRef<Animation | null>(null);
+  const motionAllowed = useMotionAllowed();
+  const previousCards = useRef<Map<string, DOMRect> | null>(null);
+  const activeAnimations = useRef<Animation[]>([]);
+
+  useLayoutEffect(() => {
+    const element = groups.current;
+    const previous = previousCards.current;
+    previousCards.current = null;
+    if (!element || !previous || !motionAllowed) return;
+
+    const style = getComputedStyle(element);
+    const duration = Number.parseFloat(style.getPropertyValue("--motion-layout"));
+    const easing = style.getPropertyValue("--motion-ease-out").trim();
+    const cards = Array.from(element.querySelectorAll<HTMLAnchorElement>(".friend-card"));
+    const positions = cards.map((card) => card.getBoundingClientRect());
+    activeAnimations.current = cards.flatMap((card, index) => {
+      const start = previous.get(card.href);
+      const end = positions[index];
+      if (!start || !end.width || !end.height) return [];
+
+      const x = start.left - end.left;
+      const y = start.top - end.top;
+      const scaleX = start.width / end.width;
+      const scaleY = start.height / end.height;
+      if (!x && !y && scaleX === 1 && scaleY === 1) return [];
+      return [card.animate(
+        [
+          { transformOrigin: "top left", transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})` },
+          { transformOrigin: "top left", transform: "none" },
+        ],
+        { duration, easing },
+      )];
+    });
+    return () => activeAnimations.current.forEach((animation) => animation.cancel());
+  }, [view, motionAllowed]);
+
   function changeView(next: DirectoryView) {
     if (next === view) return;
+    if (groups.current && motionAllowed) {
+      previousCards.current = new Map(
+        Array.from(groups.current.querySelectorAll<HTMLAnchorElement>(".friend-card"), (card) => [
+          card.href, card.getBoundingClientRect(),
+        ]),
+      );
+    }
     try {
       window.localStorage.setItem(DIRECTORY_VIEW_KEY, next);
       setSelectedView(null);
@@ -177,18 +230,8 @@ export function FriendsDirectory({
     } catch {
       setSelectedView(next);
     }
-    const element = groups.current;
-    if (element && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-      layoutAnimation.current?.cancel();
-      layoutAnimation.current = element.animate(
-        [{ opacity: 0.65 }, { opacity: 1 }],
-        {
-          duration: Number.parseFloat(getComputedStyle(element).getPropertyValue("--motion-layout")),
-          easing: "ease-out",
-        },
-      );
-    }
   }
+
   const entries = useMemo(
     () =>
       now
@@ -263,27 +306,16 @@ export function FriendsDirectory({
       )}
       <section aria-label="Friends directory">
         <div className="toolbar">
-          <div className="search">
-            <Search size={19} />
-            <Input
-              aria-label="Search friends by nickname"
-              name="friend-search"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Find a nickname, e.g. Mild…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            aria-label="Search friends by nickname"
+            name="friend-search"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Search nicknames"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={query ? () => setQuery("") : undefined}
+          />
           <div
             className="filters"
             role="group"
@@ -393,9 +425,9 @@ export function FriendsDirectory({
                   </h2>
                 </div>
                 <div className="free-people">
-                  {available.map((e) => (
-                    <FreePerson key={e.friend.id} {...e} now={now} />
-                  ))}
+                  {available.map((e) => view === "compact"
+                    ? <CompactFriendCard key={e.friend.id} {...e} sample={sample} />
+                    : <FreePerson key={e.friend.id} {...e} now={now} />)}
                 </div>
               </section>
             )}
@@ -417,9 +449,9 @@ export function FriendsDirectory({
                   <span />
                 </div>
                 <div className="class-roster">
-                  {studying.map((e) => (
-                    <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />
-                  ))}
+                  {studying.map((e) => view === "compact"
+                    ? <CompactFriendCard key={e.friend.id} {...e} sample={sample} />
+                    : <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />)}
                 </div>
               </section>
             )}
@@ -435,7 +467,7 @@ export function FriendsDirectory({
                 </div>
                 <div className="class-roster">
                   {other.map((e) => (
-                    <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />
+                    view === "compact" ? <CompactFriendCard key={e.friend.id} {...e} sample={sample} /> : <ClassRow key={e.friend.id} {...e} now={now} sample={sample} />
                   ))}
                 </div>
               </section>
