@@ -358,10 +358,6 @@
 .ev-chip:hover {
   border-color: var(--border-hover);
 }
-.ev-chip.is-unknown {
-  border-style: dashed;
-  cursor: help;
-}
 
 /* Who's coming */
 .ev-who {
@@ -429,9 +425,6 @@
   border-color: var(--border-hover);
   background: var(--surface-hover);
 }
-.best-row.is-backup {
-  border-style: dashed;
-}
 .best-when {
   grid-area: when;
   font-size: 18px;
@@ -491,27 +484,6 @@
   gap: 10px;
   font-size: 13px;
   color: var(--muted-foreground);
-}
-.faces {
-  display: inline-flex;
-}
-.faces .face {
-  width: 26px;
-  height: 26px;
-  font-size: 11px;
-  margin-left: -6px;
-  box-shadow: 0 0 0 2px var(--card);
-}
-.faces .face:first-child {
-  margin-left: 0;
-}
-.face-more {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface-hover);
-  color: var(--muted-foreground);
-  font-weight: 600;
 }
 .ov-card:has(.week-list) {
   display: flex;
