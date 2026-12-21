@@ -6,6 +6,10 @@ import type { MemberRepository } from "../lib/auth/domain";
 import { getRuntimePool, retireLegacyRuntimePool } from "./runtime-pool";
 import { createTimetableRepository } from "./timetable-repository";
 import { createSemesterRepository } from "./semester-repository";
+import { createManagedMemberRepository } from "./managed-member-repository";
+export function getManagedMemberRepository() {
+  return createManagedMemberRepository(drizzle(getRuntimePool()));
+}
 export function getSemesterRepository() {
   return createSemesterRepository(drizzle(getRuntimePool()));
 }

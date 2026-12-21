@@ -13,6 +13,7 @@ export function memberView(member: Member) {
     profileComplete: !!member.profileCompletedAt,
     policyCurrent:
       member.policyVersion === POLICY_VERSION && !!member.policyAcceptedAt,
+    adminScheduleOptIn: !!member.adminScheduleOptInAt,
     status: member.status,
     role: member.role,
   };

@@ -13,14 +13,15 @@ import {
 } from "lucide-react";
 import {
   acknowledgeSharingPolicy,
-  changeMemberAccess,
   localSignOut,
   saveMemberProfile,
 } from "@/lib/auth/actions";
+import { setAdminScheduleConsent } from "@/lib/auth/admin-actions";
 import { POLICY_VERSION } from "@/lib/auth/domain";
 import { YEARS, yearLabel } from "@/lib/year";
 import { PROGRAMMES, isProgramme } from "@/lib/programme";
 import { Button } from "./ui/button";
+import { AppearanceSettings } from "./theme-provider";
 import { AccountIdentity, AccountLink, AccountList } from "./account-parts";
 
 export type MemberView = {
@@ -32,6 +33,7 @@ export type MemberView = {
   displayName: string;
   profileComplete: boolean;
   policyCurrent: boolean;
+  adminScheduleOptIn?: boolean;
   status: "pending" | "approved" | "suspended";
   role: "member" | "admin";
 };
@@ -216,7 +218,7 @@ export function MemberPolicy({ member }: { member: MemberView }) {
           <div>
             <strong>Your timetable, your changes</strong>
             <p>
-              You add, edit and delete your own classes. Anyone who signs in with a KMITL account can use Koonpinai. Administrators can suspend accounts; they cannot edit your timetable through the application.
+              You add, edit and delete your own classes. Anyone who signs in with a KMITL account can use Koonpinai. Administrators can suspend accounts. They can only manage your timetable if you allow it in account settings.
             </p>
           </div>
         </div>
@@ -321,6 +323,7 @@ export function MemberAccount({ member }: { member: MemberView }) {
         <AccountIdentity {...draft} access={member.status} />
         <MemberProfileForm member={member} />
       </div>
+      <AppearanceSettings />
       <AccountList>
         <AccountLink
           href="/onboarding/policy"
@@ -333,6 +336,7 @@ export function MemberAccount({ member }: { member: MemberView }) {
           attention={!member.policyCurrent}
         />
       </AccountList>
+      {member.status === "approved" && member.policyCurrent && <AdminScheduleConsent enabled={!!member.adminScheduleOptIn} />}
       <form action={localSignOut} className="account-signout">
         <Button type="submit" variant="ghost">
           Sign out
@@ -341,64 +345,14 @@ export function MemberAccount({ member }: { member: MemberView }) {
     </main>
   );
 }
-export function MemberAccessForm({
-  member,
-  self,
-}: {
-  member: Pick<
-    MemberView,
-    "id" | "nickname" | "displayName" | "status" | "role"
-  >;
-  self: boolean;
-}) {
-  const [state, action, pending] = useActionState(changeMemberAccess, {
-    error: "",
-  });
-  return (
-    <form
-      className="access-row member-access-row"
-      action={action}
-      aria-label={`Manage access for ${member.nickname || member.displayName}`}
-    >
-      <span className="avatar">
-        {(member.nickname || member.displayName)[0]}
-      </span>
-      <div>
-        <strong>{member.nickname || member.displayName}</strong>
-        <p>
-          {member.role} · {member.status}
-        </p>
-        {state.error && (
-          <p role="alert" className="form-error">
-            {state.error}
-          </p>
-        )}
-        {state.success && (
-          <p role="status" className="form-notice">
-            {state.success}
-          </p>
-        )}
-      </div>
-      <input name="memberId" type="hidden" value={member.id} />
-      <fieldset className="access-actions">
-        <legend className="sr-only">Account access controls</legend>
-        <label>
-          <span className="sr-only">
-            Access status for {member.nickname || member.displayName}
-          </span>
-          <select
-            name="status"
-            defaultValue={member.status}
-            disabled={self || pending}
-          >
-            <option value="approved">Active</option>
-            <option value="suspended">Suspended</option>
-          </select>
-        </label>
-        <Button type="submit" variant="outline" disabled={self || pending}>
-          {pending ? "Saving…" : "Update access"}
-        </Button>
-      </fieldset>
-    </form>
-  );
+function AdminScheduleConsent({ enabled }: { enabled: boolean }) {
+  const [state, action, busy] = useActionState(setAdminScheduleConsent, { error: "" });
+  return <form action={action} className="account-form" aria-label="Administrator timetable access">
+    <h2>Administrator timetable access</h2>
+    <p>{enabled ? "Administrators can view and edit your timetable." : "Administrators cannot manage your timetable."}</p>
+    <input type="hidden" name="consent" value={enabled ? "no" : "yes"} />
+    {state.error && <p className="form-error" role="alert">{state.error}</p>}
+    {state.success && <p className="form-notice" role="status">{state.success}</p>}
+    <Button variant="outline" disabled={busy}>{enabled ? "Remove access" : "Allow access"}</Button>
+  </form>;
 }
