@@ -185,6 +185,7 @@ test("mobile selected day survives a manual theme change", async ({ page }, info
   test.skip(info.project.name !== "mobile", "Mobile agenda only");
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.goto("/friends/bean");
+  await expect(page.getByRole("button", { name: "Switch to Dark Mode" })).toBeEnabled();
   const day = page.getByRole("group", { name: "Select timetable day" }).getByRole("button", { name: "Wed" });
   await day.click();
   await expect(day).toHaveAttribute("aria-pressed", "true");
