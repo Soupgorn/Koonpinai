@@ -6,6 +6,7 @@ import {
   DAYS,
   WEEK_DAYS,
   daySessions,
+  dateOfWeekday,
   getAvailability,
   localParts,
   minutes,
@@ -113,7 +114,7 @@ export function WeeklyTimetable({
         {personal && <p>{friend.semester ? "Add your first class." : "Set a semester to add classes."}</p>}
       </div>
     );
-  const agenda = daySessions(friend, day);
+  const agenda = daySessions(friend, day, now ? dateOfWeekday(now, day) : null);
   return (
     <>
       <div className="timetable-toolbar">
@@ -178,7 +179,7 @@ export function WeeklyTimetable({
                   style={{ top: `${(i / ((end - start) / 60)) * 100}%` }}
                 />
               ))}
-              {placeOverlaps(daySessions(friend, d)).map(
+              {placeOverlaps(daySessions(friend, d, now ? dateOfWeekday(now, d) : null)).map(
                 ({ session: s, lane, lanes }) => (
                   <button
                     key={s.id}
@@ -238,7 +239,7 @@ export function WeeklyTimetable({
           </div>
           <div className="horizontal-grid">
             {WEEK_DAYS.map((d) => {
-              const placed = placeOverlaps(daySessions(friend, d));
+              const placed = placeOverlaps(daySessions(friend, d, now ? dateOfWeekday(now, d) : null));
               const maxLanes = placed.reduce((m, item) => Math.max(m, item.lanes), 1);
               const rowHeight = Math.max(1, maxLanes) * 118 + 16;
               return (

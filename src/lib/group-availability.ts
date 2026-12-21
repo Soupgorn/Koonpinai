@@ -1,4 +1,4 @@
-import { minutes } from "./schedule";
+import { minutes, occursOn } from "./schedule";
 import type { Friend } from "./types";
 
 export const GROUP_AVAILABILITY_THRESHOLD = 0.7;
@@ -17,7 +17,7 @@ export function groupAvailability(
   const known = people.filter(friend => hasSharedSchedule(friend, date));
   const unknown = people.length - known.length;
   const classes = known.flatMap(friend => friend.sessions
-    .filter(session => session.day === day)
+    .filter(session => session.day === day && occursOn(session, date))
     .map(session => ({ start: minutes(session.start), end: minutes(session.end), id: friend.id })))
     .filter(session => session.start < to && session.end > from);
   const boundaries = [...new Set([from, to, ...classes.flatMap(session => [
@@ -55,7 +55,7 @@ export function eveningFreeTime(
       if (!hasSharedSchedule(friend, date)) continue;
       knownDays++;
       const spans = friend.sessions
-        .filter(s => s.day === day)
+        .filter(s => s.day === day && occursOn(s, date))
         .map(s => [Math.max(from, minutes(s.start)), Math.min(to, minutes(s.end))] as const)
         .filter(([a, b]) => b > a)
         .sort((x, y) => x[0] - y[0]);

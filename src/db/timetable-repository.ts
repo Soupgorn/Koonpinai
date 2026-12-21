@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { members, studentTimetables, timetableEntries, timetableOwners } from "./schema";
 import { currentTerm } from "./semester-repository";
@@ -7,6 +7,7 @@ import { recordAdminChange } from "./admin-audit";
 import { POLICY_VERSION, type Member } from "../lib/auth/domain";
 import { conflicts, courseColor, deleteInput, entryInput, importInput, sameClass, termInput, TimetableError, type TimetableSnapshot } from "../lib/timetable/model";
 import type { Day, Friend } from "../lib/types";
+import { localParts } from "../lib/schedule";
 
 type Tx = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
 type Term = typeof studentTimetables.$inferSelect;
@@ -16,10 +17,11 @@ const shared = (m: Member) => m.status === "approved" && (m.issuer === null
   ? !!m.profileCompletedAt && m.policyVersion === POLICY_VERSION
   : eligible(m));
 /** An open semester's dates win over the copy stored with each timetable. */
+const today = () => localParts(new Date()).date;
 const snapshot = (term: Term, entries: Entry[], open: Awaited<ReturnType<typeof currentTerm>>): TimetableSnapshot => ({
   semester: { name: open?.name ?? term.name, start: open?.startDate ?? term.startDate, end: open?.endDate ?? term.endDate },
   revision: term.revision, updatedAt: term.updatedAt.toISOString(), semesterFixed: !!open,
-  sessions: entries.map(e => ({ id: e.id, name: e.courseName, code: e.courseCode, section: e.section, day: e.day as Day, start: e.start.slice(0, 5), end: e.end.slice(0, 5), room: e.room, color: courseColor(e.courseCode, e.courseName) })),
+  sessions: entries.filter(e => !e.onDate || e.onDate >= today()).map(e => ({ id: e.id, name: e.courseName, code: e.courseCode, section: e.section, day: e.day as Day, start: e.start.slice(0, 5), end: e.end.slice(0, 5), room: e.room, color: courseColor(e.courseCode, e.courseName), ...(e.onDate ? { date: e.onDate } : {}) })),
 });
 export function projectStudent(member: Member, timetable: TimetableSnapshot | null, storageReady = true): Friend {
   return { id: member.id, nickname: member.nickname, thaiName: member.thaiName, department: member.department, year: member.year, initials: member.nickname[0]?.toUpperCase() || "?", avatar: 0,
@@ -102,10 +104,16 @@ export function createTimetableRepository(db: NodePgDatabase) {
         const entries = await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, id));
         if (data.id && !entries.some(e => e.id === data.id)) throw new TimetableError("missing");
         if (!data.id && entries.length >= 200) throw new TimetableError("limit");
-        const others = entries.filter(e => e.id !== data.id);
-        if (others.some(e => e.courseName === data.name && e.courseCode === data.code && e.section === data.section && e.room === data.room && e.day === data.day && e.start.slice(0, 5) === data.start && e.end.slice(0, 5) === data.end)) throw new TimetableError("duplicate");
-        if (!data.allowOverlap && others.some(e => conflicts(data, { ...e, start: e.start.slice(0, 5), end: e.end.slice(0, 5) }))) throw new TimetableError("overlap");
-        const values = { courseName: data.name, courseCode: data.code, section: data.section, room: data.room, day: data.day, start: data.start, end: data.end };
+        const others = entries.filter(e => e.id !== data.id && (!e.onDate || e.onDate >= today()));
+        if (data.date) {
+          const [timetable] = await tx.select().from(studentTimetables).where(eq(studentTimetables.memberId, id));
+          if (!timetable || data.date < timetable.startDate || data.date > timetable.endDate || data.date < today()) throw new TimetableError("date");
+        }
+        // One-off classes that have already passed no longer count toward the 200-class limit.
+        await tx.delete(timetableEntries).where(and(eq(timetableEntries.memberId, id), lt(timetableEntries.onDate, today())));
+        if (others.some(e => e.courseName === data.name && e.courseCode === data.code && e.section === data.section && e.room === data.room && e.day === data.day && e.start.slice(0, 5) === data.start && e.end.slice(0, 5) === data.end && (e.onDate ?? null) === (data.date ?? null))) throw new TimetableError("duplicate");
+        if (!data.allowOverlap && others.some(e => conflicts({ ...data, date: data.date ?? null }, { ...e, start: e.start.slice(0, 5), end: e.end.slice(0, 5), date: e.onDate }))) throw new TimetableError("overlap");
+        const values = { courseName: data.name, courseCode: data.code, section: data.section, room: data.room, day: data.day, start: data.start, end: data.end, onDate: data.date ?? null };
         if (data.id) await tx.update(timetableEntries).set(values).where(and(eq(timetableEntries.id, data.id), eq(timetableEntries.memberId, id)));
         else await tx.insert(timetableEntries).values({ memberId: id, ...values });
         if (targetId !== undefined)
@@ -119,7 +127,8 @@ export function createTimetableRepository(db: NodePgDatabase) {
       return asActor(actorId, async tx => {
         await lock(tx, actorId, data.revision);
         const saved = (await tx.select().from(timetableEntries).where(eq(timetableEntries.memberId, actorId)))
-          .map(e => ({ name: e.courseName, code: e.courseCode, section: e.section, room: e.room, day: e.day, start: e.start.slice(0, 5), end: e.end.slice(0, 5) }));
+          .map(e => ({ name: e.courseName, code: e.courseCode, section: e.section, room: e.room, day: e.day, start: e.start.slice(0, 5), end: e.end.slice(0, 5), date: e.onDate }))
+          .filter(e => !e.date || e.date >= today());
         const fresh: typeof data.entries = [];
         for (const entry of data.entries) {
           const all = [...saved, ...fresh];

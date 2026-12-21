@@ -4,7 +4,7 @@ import { Plus, Pencil, Trash2, CalendarDays, AlertTriangle } from "lucide-react"
 import { usePersonalPreview } from "./personal-preview-provider";
 import { FriendProfile } from "./friend-profile";
 import type { ClassSession, Day, Friend } from "@/lib/types";
-import { DAYS, WEEK_DAYS } from "@/lib/schedule";
+import { DAYS, WEEK_DAYS, localParts } from "@/lib/schedule";
 import { conflicts, courseColor, entryInput, importInput, sameClass, termInput, timetableMessage, type TimetableResult } from "@/lib/timetable/model";
 import { deleteManagedClass, saveManagedClass } from "@/lib/auth/admin-actions";
 import { deleteTimetableEntry, importTimetableEntries, saveTimetableEntry, saveTimetableTerm } from "@/lib/timetable/actions";
@@ -13,6 +13,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
 type Draft = Omit<ClassSession, "color"> & { allowOverlap: boolean };
+const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() as Day;
 const blank = (): Draft => ({ id: "", name: "", code: "", section: "", room: "", day: 1, start: "09:00", end: "10:00", allowOverlap: false });
 export function MyTimetable({ friend, sample, managed = false }: { friend: Friend; sample: boolean; managed?: boolean }) {
   const { profile } = usePersonalPreview();
@@ -28,8 +29,10 @@ export function MyTimetable({ friend, sample, managed = false }: { friend: Frien
   const [pending, transition] = useTransition();
   const revision = current.timetable?.revision ?? 0;
   const ready = sample || current.timetable?.storageReady !== false;
+  // One-off classes may start today (Bangkok time) or later, within the semester.
+  const oneOffMin = current.semester && localParts(new Date()).date > current.semester.start ? localParts(new Date()).date : (current.semester?.start ?? "");
   const overlaps = current.sessions.filter(s => s.id !== draft.id && conflicts(s, draft));
-  const editing = (s?: ClassSession, source?: HTMLButtonElement) => { opener.current = source ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null); setDraft(s ? { id: s.id, name: s.name, code: s.code, section: s.section, room: s.room, day: s.day, start: s.start, end: s.end, allowOverlap: false } : blank()); setError(""); setDeleting(false); setMode("class"); setEditorOpen(true); };
+  const editing = (s?: ClassSession, source?: HTMLButtonElement) => { opener.current = source ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null); setDraft(s ? { id: s.id, name: s.name, code: s.code, section: s.section, room: s.room, day: s.day, start: s.start, end: s.end, date: s.date, allowOverlap: false } : blank()); setError(""); setDeleting(false); setMode("class"); setEditorOpen(true); };
   function apply(result: TimetableResult, message: string) {
     if (result.error || !result.snapshot) { setError(result.error || "No changes were saved. Try again."); return; }
     const s = result.snapshot;
@@ -49,7 +52,7 @@ export function MyTimetable({ friend, sample, managed = false }: { friend: Frien
     if (!parsed.success) { setError(timetableMessage(parsed.error)); return; }
     if (overlaps.length && !draft.allowOverlap) { setError("Review the overlapping classes and allow the overlap to continue."); return; }
     if (sample) {
-      const duplicate = current.sessions.some(s => s.id !== draft.id && s.name === draft.name.trim() && s.day === draft.day && s.start === draft.start && s.end === draft.end && s.code === draft.code.trim() && s.room === draft.room.trim() && s.section === draft.section.trim());
+      const duplicate = current.sessions.some(s => s.id !== draft.id && (s.date ?? null) === (draft.date || null) && s.name === draft.name.trim() && s.day === draft.day && s.start === draft.start && s.end === draft.end && s.code === draft.code.trim() && s.room === draft.room.trim() && s.section === draft.section.trim());
       if (duplicate) { setError("This exact class is already in your timetable."); return; }
       const entry: ClassSession = { ...parsed.data, id: draft.id || crypto.randomUUID(), day: draft.day, color: courseColor(draft.code, draft.name) };
       apply(preview([...current.sessions.filter(s => s.id !== draft.id), entry]), draft.id ? "Class updated." : "Class added.");
@@ -92,7 +95,7 @@ export function MyTimetable({ friend, sample, managed = false }: { friend: Frien
     <Dialog open={editorOpen} onOpenChange={open => { if (!open && !pending) setEditorOpen(false); }}>
       <DialogContent className="timetable-editor" onCloseAutoFocus={event => { if (opener.current?.isConnected) { event.preventDefault(); opener.current.focus(); } }} onEscapeKeyDown={e => { if (pending) e.preventDefault(); }} onPointerDownOutside={e => { if (pending) e.preventDefault(); }}>
         <DialogTitle className="dialog-title">{mode === "term" ? "Your semester" : deleting ? "Delete this class?" : draft.id ? "Edit class" : "Add a class"}</DialogTitle>
-        <DialogDescription className="dialog-description">{mode === "term" ? "Changing semester dates keeps existing classes." : deleting ? "This removes only this entry from the timetable. This cannot be undone." : "Weekly class · Bangkok time"}</DialogDescription>
+        <DialogDescription className="dialog-description">{mode === "term" ? "Changing semester dates keeps existing classes." : deleting ? "This removes only this entry from the timetable. This cannot be undone." : draft.date === undefined ? "Weekly class · Bangkok time" : "One-off class on this date · Bangkok time"}</DialogDescription>
         {mode === "term" ? <form onSubmit={saveSemester} className="timetable-editor-form">
           <fieldset disabled={pending}>
             <label className="field"><span>Semester name</span><input required maxLength={100} value={term.name} onChange={e => setTerm({ ...term, name: e.target.value })} placeholder="Semester 1 / 2569" /></label>
@@ -104,7 +107,13 @@ export function MyTimetable({ friend, sample, managed = false }: { friend: Frien
           <fieldset disabled={pending}>
             <label className="field"><span>Course name</span><input required maxLength={240} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
             <div className="timetable-form-pair"><label className="field"><span>Course code <small>(optional)</small></span><input maxLength={64} value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} /></label><label className="field"><span>Section <small>(optional)</small></span><input maxLength={24} value={draft.section} onChange={e => setDraft({ ...draft, section: e.target.value })} /></label></div>
-            <label className="field"><span>Weekday</span><select value={draft.day} onChange={e => setDraft({ ...draft, day: Number(e.target.value) as Day, allowOverlap: false })}>{WEEK_DAYS.map(d => <option key={d} value={d}>{DAYS[d]}</option>)}</select></label>
+            <div className="view-toggle" role="group" aria-label="How often this class happens">
+              <button type="button" aria-pressed={draft.date === undefined} onClick={() => setDraft({ ...draft, date: undefined, allowOverlap: false })}>Every week</button>
+              <button type="button" aria-pressed={draft.date !== undefined} onClick={() => { const date = draft.date ?? localParts(new Date()).date; setDraft({ ...draft, date, day: weekdayOf(date), allowOverlap: false }); }}>One date</button>
+            </div>
+            {draft.date === undefined
+              ? <label className="field"><span>Weekday</span><select value={draft.day} onChange={e => setDraft({ ...draft, day: Number(e.target.value) as Day, allowOverlap: false })}>{WEEK_DAYS.map(d => <option key={d} value={d}>{DAYS[d]}</option>)}</select></label>
+              : <label className="field"><span>Date</span><input required type="date" min={oneOffMin} max={current.semester?.end ?? undefined} value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value, day: e.target.value ? weekdayOf(e.target.value) : draft.day, allowOverlap: false })} /></label>}
             <div className="timetable-form-pair"><label className="field"><span>Start time</span><input required type="time" step={60} value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value, allowOverlap: false })} /></label><label className="field"><span>End time</span><input required type="time" step={60} value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value, allowOverlap: false })} /></label></div>
             <label className="field"><span>Classroom / location <small>(optional)</small></span><input maxLength={160} value={draft.room} onChange={e => setDraft({ ...draft, room: e.target.value })} /></label>
             {!!overlaps.length && <div className="overlap-review"><p><AlertTriangle size={16} />Overlaps {overlaps.map(s => `${s.name} (${s.start}–${s.end})`).join(", ")}</p><label><input type="checkbox" checked={draft.allowOverlap} onChange={e => { setDraft({ ...draft, allowOverlap: e.target.checked }); setError(""); }} />{managed ? "Keep this overlap" : "Keep this overlap in my timetable"}</label></div>}

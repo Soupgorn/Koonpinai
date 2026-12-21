@@ -8,6 +8,7 @@ import {
   addDays,
   localParts,
   minutes,
+  occursOn,
   placeOverlaps,
 } from "@/lib/schedule";
 import { fixtureLabel } from "@/lib/display";
@@ -591,7 +592,7 @@ export function EveryoneBoard({
                         )}
                         {!isUnknown &&
                           placeOverlaps(
-                            f.sessions.filter((s) => s.day === day),
+                            f.sessions.filter((s) => s.day === day && occursOn(s, dateOn(day))),
                           ).map(({ session: s, lane, lanes }) => (
                             <Link
                               key={s.id}

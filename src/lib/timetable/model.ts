@@ -16,13 +16,18 @@ const entryFields = z.object({
   name: z.string().trim().min(1, "Enter a course name.").max(240),
   code: optional(64), section: optional(24), room: optional(160),
   day: z.number().int().min(0).max(6), start: clock, end: clock,
+  /** Set for a one-off class on this date only; omitted for a weekly class. */
+  date: date.optional(),
   revision: z.number().int().min(0),
   allowOverlap: z.boolean().default(false),
 }).strict();
-export const entryInput = entryFields.refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time. Split overnight classes into separate days." });
+const weekdayOf = (v: string) => new Date(`${v}T12:00:00Z`).getUTCDay();
+export const entryInput = entryFields
+  .refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time. Split overnight classes into separate days." })
+  .refine(v => !v.date || weekdayOf(v.date) === v.day, { path: ["date"], message: "Choose a date that falls on the selected weekday." });
 export const deleteInput = z.object({ id: z.uuid(), revision: z.number().int().min(0) }).strict();
 export const importInput = z.object({
-  entries: z.array(entryFields.omit({ id: true, revision: true, allowOverlap: true }).refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time." })).min(1, "Choose at least one class.").max(60),
+  entries: z.array(entryFields.omit({ id: true, revision: true, allowOverlap: true, date: true }).refine(v => v.start < v.end, { path: ["end"], message: "End time must be after start time." })).min(1, "Choose at least one class.").max(60),
   revision: z.number().int().min(0),
   allowOverlap: z.boolean().default(false),
 }).strict();
@@ -38,14 +43,16 @@ export interface TimetableSnapshot {
 }
 export type TimetableResult = { error: string; snapshot?: TimetableSnapshot };
 export class TimetableError extends Error {
-  constructor(readonly code: "access" | "conflict" | "overlap" | "duplicate" | "missing" | "limit" | "semester" | "termlocked") { super(code); }
+  constructor(readonly code: "access" | "conflict" | "overlap" | "duplicate" | "missing" | "limit" | "semester" | "termlocked" | "date") { super(code); }
 }
-export function conflicts(a: { day: number; start: string; end: string }, b: { day: number; start: string; end: string }) {
-  return a.day === b.day && a.start < b.end && b.start < a.end;
+type Timed = { day: number; start: string; end: string; date?: string | null };
+/** A weekly class repeats every week; a one-off class only collides with the same date. */
+export function conflicts(a: Timed, b: Timed) {
+  return a.day === b.day && a.start < b.end && b.start < a.end && (!a.date || !b.date || a.date === b.date);
 }
-type Meeting = { name: string; code: string; section: string; room: string; day: number; start: string; end: string };
+type Meeting = Timed & { name: string; code: string; section: string; room: string };
 export function sameClass(a: Meeting, b: Meeting) {
-  return (["name", "code", "section", "room", "day", "start", "end"] as const).every(k => a[k] === b[k]);
+  return (["name", "code", "section", "room", "day", "start", "end"] as const).every(k => a[k] === b[k]) && (a.date ?? null) === (b.date ?? null);
 }
 export function courseColor(code: string, name: string) {
   return Array.from(code || name).reduce((n, c) => (n * 31 + c.codePointAt(0)!) >>> 0, 0) % 6;
@@ -61,6 +68,7 @@ export function timetableMessage(error: unknown) {
     limit: "A timetable can contain up to 200 classes.",
     semester: "Set your semester before adding classes.",
     termlocked: "Semester dates are set by an administrator.",
+    date: "Choose a date inside the semester that has not passed.",
   }[error.code];
   return "Your timetable could not be saved. Check your connection and try again. If storage is not enabled yet, contact the administrator.";
 }
