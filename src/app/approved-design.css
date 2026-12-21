@@ -280,7 +280,17 @@ input {
   color: var(--muted-foreground);
 }
 
+.search > svg {
+  flex: none;
+  pointer-events: none;
+}
+
+.search:has(input:disabled) {
+  opacity: 0.65;
+}
+
 .search input {
+  min-width: 0;
   border: 0;
   width: 100%;
   background: transparent;

@@ -3,6 +3,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { applicationSessions, members } from "./schema";
 import { POLICY_VERSION } from "../lib/auth/domain";
 import { adminAllowed, managedAccessInput, managedProfileInput, manualMemberInput, memberIdInput } from "../lib/auth/managed-member";
+import { memberGate } from "../lib/auth/domain";
 import { recordAdminChange } from "./admin-audit";
 
 type Tx = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
@@ -78,6 +79,16 @@ export function createManagedMemberRepository(db: NodePgDatabase) {
         }
         if (target.role !== data.role)
           await tx.execute(sql`select public.set_managed_member_role(${id}::uuid, ${data.role}::public.member_role)`);
+      });
+    },
+    grantAdmin(actorId: string, targetId: string) {
+      const id = memberIdInput.parse(targetId);
+      if (id === actorId) throw new ManagedMemberError("You cannot grant administrator access to yourself.");
+      return asAdmin(actorId, async tx => {
+        const [target] = await tx.select().from(members).where(eq(members.id, id)).for("update");
+        if (!target || target.issuer === null || target.role !== "member" || memberGate(target) !== "allowed")
+          throw new ManagedMemberError("This member is not eligible for administrator access.");
+        await tx.execute(sql`select public.set_managed_member_role(${id}::uuid, 'admin'::public.member_role)`);
       });
     },
   };

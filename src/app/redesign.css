@@ -231,59 +231,69 @@ html[data-theme-reveal]::view-transition-new(root) {
   border-radius: 16px;
 }
 .friend-compact :is(.free-people, .class-roster) {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr));
-  gap: 8px;
+  --compact-gap: var(--space-2, 8px);
+  --compact-min: max(148px, calc((100% - 4 * var(--compact-gap)) / 5));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--compact-min)), 1fr));
+  gap: var(--compact-gap);
 }
-.friend-compact .roster-head {
-  display: none;
+@media (max-width: 900px) {
+  .friend-compact :is(.free-people, .class-roster) {
+    --compact-min: max(148px, calc((100% - 2 * var(--compact-gap)) / 3));
+  }
 }
-.friend-compact .friend-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  gap: 6px 10px;
-  padding: 12px;
-  overflow-wrap: anywhere;
+@media (max-width: 560px) {
+  .friend-compact :is(.free-people, .class-roster) {
+    --compact-min: max(148px, calc((100% - var(--compact-gap)) / 2));
+  }
 }
-.friend-compact .free-person {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-.friend-compact .free-person .window {
-  grid-column: 2;
-  flex-flow: row wrap;
-  align-items: baseline;
-  margin: 0;
-  text-align: start;
-}
-.friend-compact .window strong {
-  font-size: 13px;
-  white-space: normal;
-}
-.friend-compact .class-row :is(.row-course, .row-next, .row-status) {
-  grid-column: 1 / -1;
-  grid-row: auto;
-  padding: 0;
-  margin: 0;
-  max-width: none;
-  text-align: start;
-}
-.friend-compact .row-course strong,
-.friend-compact .row-next strong,
-.friend-compact .row-next small {
-  white-space: normal;
-  overflow: visible;
-}
-.friend-compact .row-next small {
-  display: block;
-}
-.friend-compact .row-status {
+.friend-compact .roster-head { display: none; }
+.friend-compact .compact-friend-card {
+  min-width: 0;
+  min-height: 164px;
   display: flex;
-  flex-flow: row wrap;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 12px;
+  overflow: hidden;
+  text-align: center;
+  text-decoration: none;
 }
-.friend-compact .mobile-status,
-.friend-compact .friend-card > svg {
-  display: none;
+.friend-compact .compact-friend-card .avatar {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+.friend-compact .compact-friend-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-compact .compact-friend-card .status-badge {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.friend-compact .compact-current-class {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-compact .compact-friend-card:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
 }
 .directory-caption {
   padding: 0;
@@ -1762,14 +1772,17 @@ html {
 }
 
 .timetable-view {
-  animation: timetable-fade-in var(--motion-layout) var(--motion-ease-out);
+  animation: timetable-orientation-enter 360ms var(--motion-ease-smooth) both;
+  transform-origin: top center;
 }
-@keyframes timetable-fade-in {
+@keyframes timetable-orientation-enter {
   from {
-    opacity: 0.68;
+    opacity: 0.35;
+    transform: translateY(10px) scale(0.99);
   }
   to {
     opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 

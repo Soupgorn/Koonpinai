@@ -1,29 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AccessManagement } from "@/components/access-management";
 import { CreateManualMemberForm } from "@/components/managed-member-forms";
 import { isUiPreviewEnabled } from "@/lib/preview";
 import { requireAdmin } from "@/lib/auth/access";
 import { getMemberRepository } from "@/db";
 import { AdminShell } from "@/components/semester-admin";
+import { AddAdminDialog } from "@/components/add-admin-dialog";
+import { memberGate } from "@/lib/auth/domain";
+import { AdminMemberList } from "@/components/admin-member-list";
 export const metadata: Metadata = { title: "Account access" };
 export default async function Page() {
   if (isUiPreviewEnabled()) return <AccessManagement />;
   await requireAdmin();
   const members = await getMemberRepository().list();
   return (
-    <AdminShell current="/admin/access" title="Access management">
-      <section aria-label="Members" className="access-list">
-        {members.map(m => (
-          <Link href={`/admin/access/${m.id}`} key={m.id} className="access-row">
-            <span className="avatar" aria-hidden="true">{(m.nickname || m.displayName)[0]}</span>
-            <div><strong>{m.nickname || m.displayName}</strong><p>{m.issuer === null ? "Manual" : "KMITL"} · {m.role}</p></div>
-            <span>{m.status === "suspended" ? "Deactivated" : m.status === "approved" ? "Active" : "Pending"}</span>
-          </Link>
-        ))}
-        {!members.length && <div className="empty-state"><h3>No member accounts yet.</h3></div>}
+    <AdminShell current="/admin/access" title="Access management" actions={<AddAdminDialog candidates={members.filter(m => m.issuer !== null && m.role === "member" && memberGate(m) === "allowed").map(m => ({ id: m.id, name: m.displayName, nickname: m.nickname }))} />}>
+      <AdminMemberList members={members.map(m => ({ id: m.id, name: m.nickname || m.displayName, manual: m.issuer === null, role: m.role, status: m.status }))} />
+      <section className="admin-section" aria-labelledby="manual-member-heading">
+        <div className="section-heading"><h2 id="manual-member-heading">Manual member</h2><p>Profiles created here do not receive sign-in access.</p></div>
+        <CreateManualMemberForm />
       </section>
-      <CreateManualMemberForm />
     </AdminShell>
   );
 }

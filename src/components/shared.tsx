@@ -10,7 +10,7 @@ export function Avatar({
   large = false,
   transition = false,
 }: {
-  friend: Friend;
+  friend: Pick<Friend, "id" | "avatar" | "initials">;
   large?: boolean;
   transition?: boolean;
 }) {

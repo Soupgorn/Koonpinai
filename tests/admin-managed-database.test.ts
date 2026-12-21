@@ -63,12 +63,20 @@ test("PostgreSQL managed members: authorization, consent and audit", { skip: !pr
     if (shared.locked) throw new Error("viewer unexpectedly locked");
     assert.ok(shared.friends.some(friend => friend.id === active && friend.sessions.some(course => course.name === "Example")));
     assert.ok(!shared.friends.some(friend => friend.id === manual));
+    await assert.rejects(repo.grantAdmin(b, a));
+    assert.throws(() => repo.grantAdmin(a, a));
+    await assert.rejects(repo.grantAdmin(a, randomUUID()));
+    await assert.rejects(repo.grantAdmin(a, active!));
+    await repo.grantAdmin(a, b);
+    await assert.rejects(repo.grantAdmin(a, b));
+    assert.equal((await c.query("SELECT role FROM members WHERE id=$1", [b])).rows[0].role, "admin");
     await repo.saveAccess(a, b, { status: "suspended", role: "member", deactivateConfirmed: true, sharingConfirmed: false });
     await assert.rejects(tt.getManaged(a, b));
     await c.query("RESET ROLE");
     const revoked = await c.query("SELECT revoked_at IS NOT NULL AS revoked FROM application_sessions WHERE id=$1", [session]);
     assert.equal(revoked.rows[0].revoked, true);
     const audit = await c.query("SELECT action FROM admin_audit_events WHERE actor_id=$1", [a]);
+    assert.equal(audit.rows.filter(x => x.action === "member.role").length, 2);
     assert.ok(audit.rows.some(x => x.action === "member.create"));
     assert.ok(audit.rows.some(x => x.action === "member.deactivate"));
   } finally {

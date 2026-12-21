@@ -400,3 +400,16 @@ Glacier Social and Slate Focus tokens, fonts, penguin, compact page hierarchy, l
 - **Segmented Controls:** `.filters`, `.view-toggle`, `.timetable-orientation-control`, and mobile `.day-selector` share a `var(--surface)` tray (`border-radius: var(--radius)`, `padding: 3px`) with `var(--card)` active items (`box-shadow: 0 1px 3px #00000012`) and no `ViewTransition` list-morph wrappers.
 - **Shared Admin Shell:** `/admin`, `/admin/access`, and `/admin/semester` share `AdminShell` (`main.admin-page`, `Friends dashboard` back-link, `.admin-heading`, and 3-link `AdminNav`). Semester forms use `.admin-stack` (`max-width: 720px`, `gap: 20px`) and `.admin-form-card` (`padding: 24px`, `gap: 16px`) with semantic `.semester-confirm` warning surfaces.
 - **Visual & Computed Regression Testing:** Playwright assertions in `tests/browser/frontend-quality-audit.spec.ts` verify sticky header positioning, Grid/List card geometry, `Noto Sans Thai Variable` font loading, `900px` breakpoint parity, `AdminShell` consistency, Axe WCAG AA compliance, and `toHaveScreenshot` visual baselines in both Light and Dark modes.
+
+### Directory and admin search
+
+Use `SearchInput` from `src/components/ui/search-input.tsx` for a search with a
+leading icon, a single field focus ring, and an optional clear action that
+returns focus to the field. Supply a route-specific accessible name.
+
+Compact Grid cards are full-card links showing the nickname, availability,
+and current class only when available. Keep the standard and list layouts
+separate. On a view switch, the directory measures the old and new card
+positions and animates transforms only. The layout itself updates immediately
+and the animation is skipped when reduced motion is preferred. Keep durations
+and easing on the shared motion tokens.

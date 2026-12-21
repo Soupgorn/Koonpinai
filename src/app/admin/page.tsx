@@ -7,7 +7,12 @@ export default async function AdminPage() {
   const access = await getFriendsAccess();
   return (
     <AdminDashboard
-      initialFriends={access.locked ? [] : access.friends}
+      initialFriends={access.locked ? [] : access.friends.map(
+        ({ id, nickname, thaiName, department, avatar, initials, published, sessions }) => ({
+          id, nickname, thaiName, department, avatar, initials,
+          classCount: published ? sessions.length : null,
+        }),
+      )}
       locked={access.locked}
       sample={isUiPreviewEnabled()}
     />
