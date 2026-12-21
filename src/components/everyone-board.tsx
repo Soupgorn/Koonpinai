@@ -11,6 +11,7 @@ import {
   placeOverlaps,
 } from "@/lib/schedule";
 import { fixtureLabel } from "@/lib/display";
+import { YEARS, yearLabel } from "@/lib/year";
 import { cn } from "@/lib/utils";
 import { useClock } from "./clock-provider";
 import { DateDisplay } from "./shared";
@@ -56,7 +57,7 @@ const availabilityLabel = (s: ReturnType<typeof groupAvailability>[number]) =>
   `${s.available} of ${s.eligible} available · ${Number(s.percent.toFixed(2))}%${s.unknown ? ` · ${s.unknown} unknown` : ""}`;
 
 export function EveryoneBoard({
-  friends,
+  friends: everyone,
   sample = false,
 }: {
   friends: Friend[];
@@ -65,6 +66,8 @@ export function EveryoneBoard({
   const { now } = useClock();
   const local = now ? localParts(now) : null;
   const label = sample ? fixtureLabel : (v: string) => v;
+  const [year, setYear] = useState<number | "all">("all");
+  const friends = everyone.filter((f) => year === "all" || f.year === year);
 
   const days: readonly number[] = EVERYONE_WEEKDAYS;
   const dateOn = (d: number) => local
@@ -146,7 +149,7 @@ export function EveryoneBoard({
     setView("day");
   };
 
-  if (!friends.length)
+  if (!everyone.length)
     return (
       <main id="main" className="main-container everyone">
         <section className="workspace-heading">
@@ -159,6 +162,34 @@ export function EveryoneBoard({
             When approved friends add their timetables, everyone appears here
             together.
           </p>
+        </div>
+      </main>
+    );
+
+  const yearFilter = (
+    <div className="filters year-filters" role="group" aria-label="Filter by year">
+      <button aria-pressed={year === "all"} onClick={() => setYear("all")}>
+        All years
+      </button>
+      {YEARS.map((y) => (
+        <button key={y} aria-pressed={year === y} onClick={() => setYear(y)}>
+          {yearLabel(y)}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (!friends.length)
+    return (
+      <main id="main" className="main-container everyone">
+        <section className="workspace-heading">
+          <h1>Everyone</h1>
+          <DateDisplay />
+        </section>
+        {yearFilter}
+        <div className="directory-empty">
+          <h2>No one in {yearLabel(year as number)} has shared a timetable yet</h2>
+          <p>Choose another year, or show all years.</p>
         </div>
       </main>
     );
@@ -188,6 +219,7 @@ export function EveryoneBoard({
               {excluded.size ? "Select all" : "Clear"}
             </button>
           </div>
+          {yearFilter}
           <div className="ev-chips">
             {friends.map((f) => (
               <button
