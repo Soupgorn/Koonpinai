@@ -55,7 +55,7 @@ test("sticky navbar, favicon assets, and friends Grid/List geometry", async ({ p
 
     // Rapid Grid <-> List switches preserve state and never wrap chevrons onto extra rows
     await page.getByRole("button", { name: "List view" }).click();
-    await page.getByRole("button", { name: "Grid view" }).click();
+    await page.getByRole("button", { name: "Grid view", exact: true }).click();
     await page.getByRole("button", { name: "List view" }).click();
     await expect(page.locator(".friend-list")).toBeVisible();
 
@@ -180,16 +180,19 @@ test("visual regression baselines across Light/Dark and Grid/List/Timetable/Admi
     await expect(page).toHaveScreenshot(`friends-list-${mode}.png`, { fullPage: true, animations: "disabled" });
 
     // Friends Filter: Free now
-    await page.getByRole("button", { name: "Grid view" }).click();
+    await page.getByRole("button", { name: "Grid view", exact: true }).click();
     await page.getByRole("button", { name: /Free now/ }).click();
     await readyForShot(page);
     await expect(page.locator(".toolbar")).toHaveScreenshot(`filters-${mode}.png`, { animations: "disabled" });
 
-    // Theme dropdown
-    await page.getByRole("button", { name: "Theme preferences" }).click();
-    await expect(page.locator("#theme-preferences")).toBeVisible();
-    await expect(page.locator("#theme-preferences")).toHaveScreenshot(`theme-menu-${mode}.png`, { animations: "disabled" });
-    await page.keyboard.press("Escape");
+    // Account appearance
+    await page.goto("/account");
+    await setTheme(page, mode);
+    const appearance = page.getByRole("group", { name: "Appearance" });
+    await expect(appearance.getByRole("radio", {
+      name: mode === "light" ? "Light" : "Dark",
+      exact: true,
+    })).toBeChecked();
 
     // Vertical & Horizontal Timetable + Class dialog
     await page.evaluate(() => localStorage.setItem("koonpinai-timetable-orientation", "vertical"));

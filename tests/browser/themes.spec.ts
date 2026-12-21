@@ -24,13 +24,11 @@ test("theme: system default, manual override, reload persistence, keyboard and r
       (element) => getComputedStyle(element).transitionDuration,
     ),
   ).toBe("0s");
-  for (const name of ["Switch to Light Mode", "Theme preferences"]) {
-    const box = await page
-      .getByRole("button", { name, exact: true })
-      .boundingBox();
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-  }
+  const box = await toggle.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  await expect(toggle).toHaveAttribute("title", "Switch to Light Mode");
+  await expect(page.getByRole("button", { name: "Theme preferences" })).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveClass(/light/);
   const card = page.locator(".friend-card").first();
@@ -61,13 +59,19 @@ test("theme: system default, manual override, reload persistence, keyboard and r
       page.getByRole("button", { name: "Switch to Dark Mode", exact: true }),
     ).toBeVisible();
   }
-  await page.getByRole("button", { name: "Theme preferences" }).click();
-  await page.getByRole("radio", { name: "System", exact: true }).check();
+  await page.goto("/account");
+  const appearance = page.getByRole("group", { name: "Appearance" });
+  const system = appearance.getByRole("radio", { name: "System", exact: true });
+  await expect(appearance.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
+  await appearance.getByText("System", { exact: true }).click();
+  await expect(system).toBeChecked();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Theme preferences" }),
-  ).toBeFocused();
+  await page.getByRole("button", { name: "Switch to Light Mode" }).click();
+  await expect(appearance.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme-reveal");
+  await appearance.getByText("Dark", { exact: true }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await appearance.getByText("System", { exact: true }).click();
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveClass(/light/);
   await page.reload();
@@ -80,6 +84,67 @@ test("theme: system default, manual override, reload persistence, keyboard and r
   await page.route("**/_next/static/**/*.js", (route) => route.abort());
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveClass(/dark/);
+});
+
+test("native theme reveal covers the viewport and rapid clicks keep the latest choice", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.evaluate(() => scrollTo(0, 300));
+  const scroll = await page.evaluate(() => scrollY);
+  const toggle = page.getByRole("button", { name: "Switch to Dark Mode" });
+  const box = (await toggle.boundingBox())!;
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  const root = page.locator("html");
+  await expect(root).toHaveClass(/dark/);
+  const reveal = await page.evaluate(() => {
+    const root = document.documentElement;
+    const newSnapshot = getComputedStyle(root, "::view-transition-new(root)");
+    return {
+      x: parseFloat(root.style.getPropertyValue("--theme-reveal-x")),
+      y: parseFloat(root.style.getPropertyValue("--theme-reveal-y")),
+      radius: parseFloat(root.style.getPropertyValue("--theme-reveal-radius")),
+      animation: newSnapshot.animationName,
+      duration: newSnapshot.animationDuration,
+      blend: newSnapshot.mixBlendMode,
+      scroll: scrollY,
+      width: innerWidth,
+      height: innerHeight,
+    };
+  });
+  expect(reveal.x).toBeCloseTo(box.x + box.width / 2);
+  expect(reveal.y).toBeCloseTo(box.y + box.height / 2);
+  expect(reveal.radius).toBeCloseTo(Math.hypot(
+    Math.max(reveal.x, reveal.width - reveal.x),
+    Math.max(reveal.y, reveal.height - reveal.y),
+  ));
+  expect(reveal.animation).toBe("theme-reveal");
+  expect(reveal.duration).toBe("0.48s");
+  expect(reveal.blend).toBe("normal");
+  expect(reveal.scroll).toBe(scroll);
+  await expect(page.getByRole("button", { name: "Switch to Light Mode" })).toBeFocused();
+  await expect(root).not.toHaveAttribute("data-theme-reveal");
+
+  await page.locator(".theme-switch").evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+    button.click();
+  });
+  await expect(root).toHaveClass(/light/);
+  await expect(root).not.toHaveAttribute("data-theme-reveal");
+  expect(await page.evaluate(() => localStorage.getItem("koonpinai-theme"))).toBe("light");
+  expect(await page.evaluate(() => scrollY)).toBe(scroll);
+});
+
+test("theme falls back without native view transitions", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "startViewTransition", { value: undefined });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Switch to Dark Mode" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme-reveal");
 });
 
 test("redesigned routes: both themes, accessibility, responsive layout and screenshots", async ({

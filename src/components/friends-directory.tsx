@@ -1,10 +1,11 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   CalendarDays,
   ChevronRight,
+  Grid3X3,
   LayoutGrid,
   List,
   Search,
@@ -27,6 +28,34 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { BrandMark } from "./brand";
+
+const DIRECTORY_VIEW_KEY = "koonpinai-directory-view";
+const DIRECTORY_VIEW_CHANGE = "koonpinai-directory-view-change";
+const directoryViews = [
+  { value: "grid", label: "Grid view", Icon: LayoutGrid },
+  { value: "compact", label: "Compact grid view", Icon: Grid3X3 },
+  { value: "list", label: "List view", Icon: List },
+] as const;
+type DirectoryView = (typeof directoryViews)[number]["value"];
+
+function getStoredView(): DirectoryView {
+  try {
+    const value = window.localStorage.getItem(DIRECTORY_VIEW_KEY);
+    if (value === "compact" || value === "list") return value;
+  } catch {
+    // The selected view still works without storage.
+  }
+  return "grid";
+}
+
+function subscribeView(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener(DIRECTORY_VIEW_CHANGE, listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener(DIRECTORY_VIEW_CHANGE, listener);
+  };
+}
 
 type Entry = { friend: Friend; status: Availability };
 function FreePerson({ friend, status, now }: Entry & { now: Date }) {
@@ -134,7 +163,32 @@ export function FriendsDirectory({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [year, setYear] = useState<number | "all">("all");
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const storedView = useSyncExternalStore<DirectoryView>(subscribeView, getStoredView, () => "grid");
+  const [selectedView, setSelectedView] = useState<DirectoryView | null>(null);
+  const view = selectedView ?? storedView;
+  const groups = useRef<HTMLDivElement>(null);
+  const layoutAnimation = useRef<Animation | null>(null);
+  function changeView(next: DirectoryView) {
+    if (next === view) return;
+    try {
+      window.localStorage.setItem(DIRECTORY_VIEW_KEY, next);
+      setSelectedView(null);
+      window.dispatchEvent(new Event(DIRECTORY_VIEW_CHANGE));
+    } catch {
+      setSelectedView(next);
+    }
+    const element = groups.current;
+    if (element && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      layoutAnimation.current?.cancel();
+      layoutAnimation.current = element.animate(
+        [{ opacity: 0.65 }, { opacity: 1 }],
+        {
+          duration: Number.parseFloat(getComputedStyle(element).getPropertyValue("--motion-layout")),
+          easing: "ease-out",
+        },
+      );
+    }
+  }
   const entries = useMemo(
     () =>
       now
@@ -276,20 +330,17 @@ export function FriendsDirectory({
             role="group"
             aria-label="Directory layout"
           >
-            <button
-              aria-label="Grid view"
-              aria-pressed={view === "grid"}
-              onClick={() => setView("grid")}
-            >
-              <LayoutGrid size={16} />
-            </button>
-            <button
-              aria-label="List view"
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
-            >
-              <List size={17} />
-            </button>
+            {directoryViews.map(({ value, label, Icon }) => (
+              <button
+                key={value}
+                aria-label={label}
+                title={label}
+                aria-pressed={view === value}
+                onClick={() => changeView(value)}
+              >
+                <Icon size={16} aria-hidden="true" />
+              </button>
+            ))}
           </div>
         </div>
         {!now ? (
@@ -333,7 +384,7 @@ export function FriendsDirectory({
             </Button>
           </div>
         ) : (
-          <div className={view === "list" ? "friend-list" : "directory-groups"}>
+          <div ref={groups} className={view === "list" ? "friend-list" : view === "compact" ? "directory-groups friend-compact" : "directory-groups"}>
             {available.length > 0 && (
               <section aria-labelledby="free-heading">
                 <div className="section-title">
