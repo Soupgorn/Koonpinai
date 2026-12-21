@@ -105,37 +105,40 @@ test("timetable orientation persistence, Noto Sans Thai, action hierarchy, and 9
   await page.goto("/friends/bean");
 
   if (info.project.name === "desktop") {
-    const font = await page.locator(".desktop-timetable").evaluate((el) => getComputedStyle(el).fontFamily);
+    const main = page.getByRole("main");
+    await expect(main.locator(".desktop-timetable")).toBeVisible();
+    const font = await main.locator(".desktop-timetable").evaluate((el) => getComputedStyle(el).fontFamily);
     expect(font).toContain("Noto Sans Thai Variable");
 
     // Default vertical, switch to horizontal, persists on reload and friend profile
-    const verticalBtn = page.getByRole("button", { name: "Vertical", exact: true });
-    const horizontalBtn = page.getByRole("button", { name: "Horizontal", exact: true });
+    const verticalBtn = main.getByRole("button", { name: "Vertical", exact: true });
+    const horizontalBtn = main.getByRole("button", { name: "Horizontal", exact: true });
     await expect(verticalBtn).toHaveAttribute("aria-pressed", "true");
     await horizontalBtn.click();
     await expect(horizontalBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".horizontal-timetable")).toBeVisible();
+    await expect(main.locator(".horizontal-timetable")).toBeVisible();
     await page.reload();
-    await expect(page.locator(".horizontal-timetable")).toBeVisible();
+    await expect(main.locator(".horizontal-timetable")).toBeVisible();
     await page.goto("/friends/oak");
-    await expect(page.locator(".horizontal-timetable")).toBeVisible();
+    await expect(main.locator(".horizontal-timetable")).toBeVisible();
 
     // Invalid stored value falls back to vertical
     await page.evaluate(() => localStorage.setItem("koonpinai-timetable-orientation", "diagonal"));
     await page.reload();
-    await expect(page.locator(".desktop-timetable")).toBeVisible();
+    await expect(main.locator(".desktop-timetable")).toBeVisible();
 
     // At 768px tablet width, only mobile agenda shows (no orphaned toolbar or horizontal table)
     await page.evaluate(() => localStorage.setItem("koonpinai-timetable-orientation", "horizontal"));
     await page.setViewportSize({ width: 768, height: 900 });
     await page.reload();
-    await expect(page.locator(".timetable-toolbar")).toBeHidden();
-    await expect(page.locator(".horizontal-timetable-scroll")).toBeHidden();
-    await expect(page.locator(".mobile-timetable")).toBeVisible();
+    await expect(main.locator(".timetable-toolbar")).toBeHidden();
+    await expect(main.locator(".horizontal-timetable-scroll")).toBeHidden();
+    await expect(main.locator(".mobile-timetable")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } else {
-    await expect(page.locator(".timetable-toolbar")).toBeHidden();
-    await expect(page.locator(".mobile-timetable")).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.locator(".timetable-toolbar")).toBeHidden();
+    await expect(main.locator(".mobile-timetable")).toBeVisible();
   }
 });
 
@@ -215,5 +218,36 @@ test("visual regression baselines across Light/Dark and Grid/List/Timetable/Admi
     await setTheme(page, mode);
     await readyForShot(page);
     await expect(page).toHaveScreenshot(`admin-access-${mode}.png`, { fullPage: true, animations: "disabled" });
+  }
+});
+
+test("alive motion choreography, scroll-aware sticky header, tablet ergonomics, and reduced-motion safety", async ({ page }, info) => {
+  await page.clock.install({ time: new Date("2026-10-20T10:30:00+07:00") });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".friend-card")).toHaveCount(12);
+
+  await expect(page.locator(".workspace-heading")).toHaveCSS("animation-name", "surface-enter");
+  await expect(page.locator(".status-free .status-dot").first()).toHaveCSS("animation-name", "live-dot-pulse");
+
+  // Sticky navbar elevates with shadow when scrolled
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await expect(page.locator(".topbar")).toHaveAttribute("data-scrolled", "true");
+  expect(await page.locator(".topbar").evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  // Reduced motion disables entrance and ambient pulse animations immediately
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".workspace-heading")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".status-free .status-dot").first()).toHaveCSS("animation-name", "none");
+
+  // Tablet 768px layout & header single-line check (including new /everyone link)
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/");
+    await expect(page.locator(".friend-card")).toHaveCount(12);
+    const cols = await page.locator(".free-people").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(cols).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 });

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, CalendarRange, ChevronRight, UserRound, Users } from "lucide-react";
@@ -24,6 +25,13 @@ export function SiteHeader({
   viewer?: { nickname: string };
 }) {
   const pathname = usePathname();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 6);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const { profile: previewProfile } = usePersonalPreview();
   const profile = viewer ?? previewProfile;
   const entry = [
@@ -60,7 +68,10 @@ export function SiteHeader({
   ];
   return (
     <>
-      <header className={`topbar ${entry ? "entry-header" : ""}`}>
+      <header
+        className={`topbar ${entry ? "entry-header" : ""}`}
+        data-scrolled={scrolled ? "true" : undefined}
+      >
         <Brand />
         {!entry && (
           <nav className="desktop-nav" aria-label="Main navigation">

@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 export function BrandMark({ className = "" }: { className?: string }) {
-  return <Image className={`brand-mark ${className}`} data-brand="penguin" src="/brand/koonpinai-mark.svg" alt="" aria-hidden="true" width={80} height={40} unoptimized />;
+  return <Image className={`brand-mark ${className}`} data-brand="penguin" src="/brand/koonpinai-mark.svg" alt="" aria-hidden="true" width={80} height={40} loading="eager" unoptimized />;
 }
 
 export function BrandLogo() {
