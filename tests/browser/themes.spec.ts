@@ -93,7 +93,7 @@ test("native theme reveal covers the viewport and rapid clicks keep the latest c
   const scroll = await page.evaluate(() => scrollY);
   const toggle = page.getByRole("button", { name: "Switch to Dark Mode" });
   const box = (await toggle.boundingBox())!;
-  await toggle.focus();
+  await toggle.evaluate((button: HTMLButtonElement) => button.focus({ preventScroll: true }));
   await page.keyboard.press("Enter");
   const root = page.locator("html");
   await expect(root).toHaveClass(/dark/);

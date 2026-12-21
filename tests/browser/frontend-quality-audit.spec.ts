@@ -224,14 +224,14 @@ test("visual regression baselines across Light/Dark and Grid/List/Timetable/Admi
   }
 });
 
-test("alive motion choreography, scroll-aware sticky header, tablet ergonomics, and reduced-motion safety", async ({ page }, info) => {
+test("idle motion stays still, with scroll-aware header and tablet ergonomics", async ({ page }, info) => {
   await page.clock.install({ time: new Date("2026-10-20T10:30:00+07:00") });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await expect(page.locator(".friend-card")).toHaveCount(12);
 
-  await expect(page.locator(".workspace-heading")).toHaveCSS("animation-name", "surface-enter");
-  await expect(page.locator(".status-free .status-dot").first()).toHaveCSS("animation-name", "live-dot-pulse");
+  await expect(page.locator(".workspace-heading")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".status-free .status-dot").first()).toHaveCSS("animation-name", "none");
 
   // Sticky navbar elevates with shadow when scrolled
   await page.evaluate(() => window.scrollTo(0, 300));
@@ -239,7 +239,7 @@ test("alive motion choreography, scroll-aware sticky header, tablet ergonomics, 
   expect(await page.locator(".topbar").evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
   await page.evaluate(() => window.scrollTo(0, 0));
 
-  // Reduced motion disables entrance and ambient pulse animations immediately
+  // The resting workspace also stays still with reduced motion.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".workspace-heading")).toHaveCSS("animation-name", "none");
   await expect(page.locator(".status-free .status-dot").first()).toHaveCSS("animation-name", "none");

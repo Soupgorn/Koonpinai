@@ -302,8 +302,7 @@ export function EveryoneBoard({
                   <div
                     className={cn(
                       "week-scale",
-                      barWidth > 0 &&
-                        barWidth / (length / 60) < 40 &&
+                      barWidth / (length / 60) < 40 &&
                         "is-tight",
                     )}
                     aria-hidden="true"

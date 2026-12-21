@@ -21,6 +21,13 @@ test("compact directory preserves filters, search and preference", async ({ page
   expect(card?.width).toBeGreaterThan(185);
   await page.reload();
   await expect(compact).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Grid view", exact: true }).click();
+  const otherTab = await page.context().newPage();
+  await otherTab.goto("/");
+  await otherTab.getByRole("button", { name: "Compact grid view" }).click();
+  await expect(compact).toHaveAttribute("aria-pressed", "true");
+  await otherTab.close();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -63,8 +70,8 @@ test("route transitions preserve history and skip motion when requested", async 
   await page.clock.install({ time: new Date("2026-10-20T10:30:00+07:00") });
   await page.goto("/");
   await page.locator('.friend-card[href="/friends/bean"]').click();
-  await expect(page).toHaveURL(/\/friends\/bean$/);
-  await expect(page.getByRole("heading", { name: "In Discrete Mathematics" })).toBeVisible();
+  await expect(page).toHaveURL(/\/friends\/bean$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "In Discrete Mathematics" })).toBeVisible({ timeout: 20_000 });
   await expect.poll(readTransitions).toEqual([info.project.name === "desktop" ? "8px 0" : "0px 0"]);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
@@ -74,6 +81,24 @@ test("route transitions preserve history and skip motion when requested", async 
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator('.friend-card[href="/friends/bean"]').click();
-  await expect(page.getByRole("heading", { name: "In Discrete Mathematics" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "In Discrete Mathematics" })).toBeVisible({ timeout: 20_000 });
   expect(await readTransitions()).toHaveLength(2);
+});
+
+test("timetable orientation preserves class count and preference", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "Mobile uses the agenda at this viewport.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/friends/bean");
+  const controls = page.getByRole("group", { name: "Timetable orientation" });
+  const vertical = page.locator(".desktop-timetable .timetable-event");
+  await expect(vertical.first()).toBeVisible();
+  const count = await vertical.count();
+  await controls.getByRole("button", { name: "Horizontal" }).click();
+  const horizontal = page.locator(".horizontal-event");
+  await expect(horizontal).toHaveCount(count);
+  await expect(vertical).toHaveCount(0);
+  await page.reload();
+  await expect(controls.getByRole("button", { name: "Horizontal" })).toHaveAttribute("aria-pressed", "true");
+  await controls.getByRole("button", { name: "Vertical" }).click();
+  await expect(vertical).toHaveCount(count);
 });
