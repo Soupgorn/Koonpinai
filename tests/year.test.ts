@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { academicYear, yearBadge, yearFromEmail, yearLabel } from "../src/lib/year";
+import { academicYear, byYear, yearBadge, yearFromEmail, yearLabel } from "../src/lib/year";
 import { projectStudent } from "../src/db/timetable-repository";
 import type { Member } from "../src/lib/auth/domain";
 
@@ -49,4 +49,10 @@ test("study year is guessed from the student-ID email and the academic year", ()
 
 test("avatar badge is the year followed by D, or ? before a year is set", () => {
   assert.deepEqual([1, 2, 3, 4, null].map(yearBadge), ["1D", "2D", "3D", "4D", "?"]);
+});
+
+test("people are ordered by year, then nickname, with no year last", () => {
+  const people = [["Peak", null], ["Ton", 3], ["Nam", 1], ["Earth", 4], ["Bean", 1], ["Mild", 2]] as const;
+  assert.deepEqual(people.map(([nickname, year]) => ({ nickname, year })).sort(byYear).map(p => p.nickname),
+    ["Bean", "Nam", "Mild", "Ton", "Earth", "Peak"]);
 });

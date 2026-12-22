@@ -5,9 +5,9 @@ import { AdminShell } from "./semester-admin";
 
 type Access = "Pending" | "Approved" | "Suspended";
 const initial: { id: string; name: string; thai: string; year: number; status: Access }[] = [
-  { id: "1", name: "June", thai: "จูน", year: 3, status: "Pending" },
-  { id: "2", name: "Mild", thai: "มายด์", year: 2, status: "Approved" },
   { id: "3", name: "Bean", thai: "บีน", year: 1, status: "Approved" },
+  { id: "2", name: "Mild", thai: "มายด์", year: 2, status: "Approved" },
+  { id: "1", name: "June", thai: "จูน", year: 3, status: "Pending" },
 ];
 export function AccessManagement() {
   const [people, setPeople] = useState(initial);

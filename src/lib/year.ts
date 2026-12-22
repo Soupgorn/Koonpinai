@@ -6,6 +6,13 @@ export function yearLabel(year: number | null): string {
 export function yearBadge(year: number | null): string {
   return year === null ? "?" : `${year}D`;
 }
+type Person = { year: number | null; nickname: string };
+/** Order for every list of people: year 1 first, then up. People without a year go last. Nickname breaks ties. */
+export function byYear(a: Person, b: Person): number {
+  return (a.year ?? Infinity) === (b.year ?? Infinity)
+    ? a.nickname.localeCompare(b.nickname)
+    : (a.year ?? Infinity) - (b.year ?? Infinity);
+}
 
 /** Thai academic year (B.E.) a date falls in. It starts in June, so January to May still belong to the year before. */
 export function academicYear(now: Date = new Date()): number {
