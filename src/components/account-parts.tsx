@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import { yearLabel } from "@/lib/year";
+import { yearBadge, yearLabel } from "@/lib/year";
 
 export type AccessState = "approved" | "pending" | "suspended" | "preview";
 
@@ -31,7 +31,7 @@ export function AccountIdentity({
   return (
     <header className="account-identity">
       <span className="avatar avatar-large" aria-hidden="true">
-        {name[0]?.toUpperCase() || "?"}
+        {yearBadge(year)}
       </span>
       <div>
         <h1>

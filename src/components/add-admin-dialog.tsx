@@ -2,11 +2,12 @@
 import { useMemo, useState } from "react";
 import { Plus, ShieldCheck } from "lucide-react";
 import { addAdministrator } from "@/lib/auth/admin-actions";
+import { yearBadge } from "@/lib/year";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { SearchInput } from "./ui/search-input";
 
-type Candidate = { id: string; name: string; nickname: string };
+type Candidate = { id: string; name: string; nickname: string; year: number | null };
 export function AddAdminDialog({ candidates }: { candidates: Candidate[] }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -31,7 +32,7 @@ export function AddAdminDialog({ candidates }: { candidates: Candidate[] }) {
         <fieldset className="add-admin-options" aria-label="Eligible members">
           {results.map(person => <label key={person.id} className={`add-admin-option${selected === person.id ? " is-selected" : ""}`}>
             <input type="radio" name="memberId" value={person.id} checked={selected === person.id} onChange={() => setSelected(person.id)} />
-            <span className="avatar" aria-hidden="true">{(person.nickname || person.name).slice(0, 1).toLocaleUpperCase()}</span><span>{person.nickname || person.name}</span>
+            <span className="avatar" aria-hidden="true">{yearBadge(person.year)}</span><span>{person.nickname || person.name}</span>
           </label>)}
           {!results.length && <p className="add-admin-empty">No eligible members found.</p>}
         </fieldset>

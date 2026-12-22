@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { CalendarDays, Columns3 } from "lucide-react";
 import type { Friend } from "@/lib/types";
@@ -12,7 +12,7 @@ import {
   placeOverlaps,
 } from "@/lib/schedule";
 import { fixtureLabel } from "@/lib/display";
-import { YEARS, yearLabel } from "@/lib/year";
+import { YEARS, yearBadge, yearLabel } from "@/lib/year";
 import { cn } from "@/lib/utils";
 import { useClock } from "./clock-provider";
 import { DateDisplay } from "./shared";
@@ -57,6 +57,54 @@ const span = (n: number) =>
 const tone = (d: number) => ({ ["--day" as string]: `var(--day-${d})` });
 const availabilityLabel = (s: ReturnType<typeof groupAvailability>[number]) =>
   `${s.available} of ${s.eligible} available · ${Number(s.percent.toFixed(2))}%${s.unknown ? ` · ${s.unknown} unknown` : ""}`;
+
+/** A free block on the week table. Hover, focus or tap lists who is free, like names under a reaction. */
+function FreeSlot({
+  slot,
+  style,
+  onEnter,
+}: {
+  slot: ReturnType<typeof groupAvailability>[number];
+  style: CSSProperties;
+  onEnter: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const time = `${clock(slot.from)}–${clock(slot.to)}`;
+  return (
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className="bar-seg is-free"
+          style={style}
+          aria-label={`${time}: ${availabilityLabel(slot)}`}
+          onMouseEnter={onEnter}
+          // Radix closes tooltips on press. Keep this one open so a tap works on touch screens.
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.preventDefault();
+            setOpen(true);
+          }}
+        />
+      </TooltipTrigger>
+      <TooltipContent
+        side="bottom"
+        sideOffset={4}
+        collisionPadding={12}
+        className="free-names"
+        aria-label={`Free: ${slot.free.map((f) => f.nickname).join(", ")}`}
+      >
+        <b className="tnum">{time}</b>
+        <span className="free-names-count tnum">{availabilityLabel(slot)}</span>
+        <ul className={cn(slot.free.length > 10 && "is-long")}>
+          {slot.free.map((f) => (
+            <li key={f.id}>{f.nickname}</li>
+          ))}
+        </ul>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function EveryoneBoard({
   friends: everyone,
@@ -210,42 +258,7 @@ export function EveryoneBoard({
           <DateDisplay />
         </section>
 
-        <section className="ev-who" aria-labelledby="who-title">
-          <div className="ev-who-head">
-            <h2 id="who-title">Who&apos;s coming</h2>
-            <button
-              type="button"
-              className="link-button"
-              onClick={() =>
-                setExcluded(
-                  excluded.size ? new Set() : new Set(friends.map((f) => f.id)),
-                )
-              }
-            >
-              {excluded.size ? "Select all" : "Clear"}
-            </button>
-          </div>
-          {yearFilter}
-          <div className="ev-chips">
-            {friends.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className="ev-chip"
-                aria-pressed={!excluded.has(f.id)}
-                onClick={() => toggle(f.id)}
-              >
-                <span
-                  className={`avatar avatar-${f.avatar} face`}
-                  aria-hidden="true"
-                >
-                  {f.initials}
-                </span>
-                {f.nickname}
-              </button>
-            ))}
-          </div>
-        </section>
+        {yearFilter}
 
         <Tabs value={view} onValueChange={setView} className="ev-tabs">
           <div className="ev-toolbar">
@@ -308,7 +321,7 @@ export function EveryoneBoard({
                         <li key={r.friend.id}>
                           <div className="best-row">
                             <span className="best-who">
-                              <span className={`avatar avatar-${r.friend.avatar} face`} aria-hidden="true">{r.friend.initials}</span>
+                              <span className={`avatar avatar-${r.friend.avatar} face`} aria-hidden="true">{yearBadge(r.friend.year)}</span>
                               <span>{label(r.friend.nickname)} · {yearLabel(r.friend.year)}</span>
                             </span>
                             <span className="best-length tnum">{span(r.freeMinutes)} free</span>
@@ -451,23 +464,17 @@ export function EveryoneBoard({
                             ref={row === 0 ? measureBar : undefined}
                           >
                             {long.map((s) => (
-                              <Tooltip key={s.from}>
-                                <TooltipTrigger asChild>
-                                  <span
-                                    className="bar-seg is-free"
-                                    style={{
-                                      left: pct(s.from),
-                                      width: `calc(${pct(s.to)} - ${pct(s.from)})`,
-                                    }}
-                                    onMouseEnter={() =>
-                                      setGuide({ d, from: s.from, to: s.to })
-                                    }
-                                  />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="tnum">
-                                  {clock(s.from)}–{clock(s.to)} · {availabilityLabel(s)}
-                                </TooltipContent>
-                              </Tooltip>
+                              <FreeSlot
+                                key={s.from}
+                                slot={s}
+                                style={{
+                                  left: pct(s.from),
+                                  width: `calc(${pct(s.to)} - ${pct(s.from)})`,
+                                }}
+                                onEnter={() =>
+                                  setGuide({ d, from: s.from, to: s.to })
+                                }
+                              />
                             ))}
                             {d === today && nowMinute !== null && (
                               <span
@@ -533,7 +540,7 @@ export function EveryoneBoard({
                       className={`avatar avatar-${f.avatar} face`}
                       aria-hidden="true"
                     >
-                      {f.initials}
+                      {yearBadge(f.year)}
                     </span>
                     <b>{f.nickname}</b>
                   </Link>
@@ -633,6 +640,42 @@ export function EveryoneBoard({
             </div>
           </TabsContent>
         </Tabs>
+
+        <section className="ev-who" aria-labelledby="who-title">
+          <div className="ev-who-head">
+            <h2 id="who-title">Who&apos;s coming</h2>
+            <button
+              type="button"
+              className="link-button"
+              onClick={() =>
+                setExcluded(
+                  excluded.size ? new Set() : new Set(friends.map((f) => f.id)),
+                )
+              }
+            >
+              {excluded.size ? "Select all" : "Clear"}
+            </button>
+          </div>
+          <div className="ev-chips">
+            {friends.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className="ev-chip"
+                aria-pressed={!excluded.has(f.id)}
+                onClick={() => toggle(f.id)}
+              >
+                <span
+                  className={`avatar avatar-${f.avatar} face`}
+                  aria-hidden="true"
+                >
+                  {yearBadge(f.year)}
+                </span>
+                {f.nickname}
+              </button>
+            ))}
+          </div>
+        </section>
       </main>
     </TooltipProvider>
   );

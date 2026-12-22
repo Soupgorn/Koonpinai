@@ -28,7 +28,7 @@ export function AdminDashboard({
   locked = false,
   sample = false,
 }: {
-  initialFriends: (Pick<Friend, "id" | "nickname" | "thaiName" | "department" | "avatar" | "initials"> & { classCount: number | null })[];
+  initialFriends: (Pick<Friend, "id" | "nickname" | "thaiName" | "department" | "avatar" | "year"> & { classCount: number | null })[];
   /** Admins follow the same rule as students: add a class before seeing anyone else. */
   locked?: boolean;
   sample?: boolean;

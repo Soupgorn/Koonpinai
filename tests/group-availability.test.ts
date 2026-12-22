@@ -39,6 +39,13 @@ test("equal counts do not merge intervals when different people become busy", ()
     .map(s => [s.from, s.to, s.available]), [[540, 570, 3], [570, 600, 3]]);
 });
 
+test("each interval names exactly the people who are free, leaving out busy and unknown members", () => {
+  const list = people(2, 1, 1);
+  list[2].sessions = [{ ...sampleSessions[0], start: "09:00", end: "09:30" }];
+  assert.deepEqual(groupAvailability(list, date, 1, 540, 600)
+    .map(s => s.free.map(friend => friend.id)), [["0", "1"], ["0", "1", "2"]]);
+});
+
 test("published empty schedules are known only within term; Everyone displays weekdays", () => {
   const [empty, missing] = people(1, 0, 1);
   assert.equal(hasSharedSchedule(empty, date), true);

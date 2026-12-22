@@ -8,8 +8,8 @@ export default async function AdminPage() {
   return (
     <AdminDashboard
       initialFriends={access.locked ? [] : access.friends.map(
-        ({ id, nickname, thaiName, department, avatar, initials, published, sessions }) => ({
-          id, nickname, thaiName, department, avatar, initials,
+        ({ id, nickname, thaiName, department, avatar, year, published, sessions }) => ({
+          id, nickname, thaiName, department, avatar, year,
           classCount: published ? sessions.length : null,
         }),
       )}

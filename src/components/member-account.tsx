@@ -18,7 +18,7 @@ import {
 } from "@/lib/auth/actions";
 import { setAdminScheduleConsent } from "@/lib/auth/admin-actions";
 import { POLICY_VERSION } from "@/lib/auth/domain";
-import { YEARS, yearLabel } from "@/lib/year";
+import { YEARS, yearBadge, yearLabel } from "@/lib/year";
 import { PROGRAMMES, isProgramme } from "@/lib/programme";
 import { Button } from "./ui/button";
 import { AppearanceSettings } from "./theme-provider";
@@ -159,7 +159,7 @@ export function MemberOnboarding({ member }: { member: MemberView }) {
         <h1>Set up your profile</h1>
         <div className="onboard-preview">
           <span className="avatar avatar-large">
-            {(member.nickname || member.displayName)[0]}
+            {yearBadge(member.year)}
           </span>
           <div>
             <strong>
