@@ -38,7 +38,6 @@ export async function getMyTimetable(): Promise<Friend> {
       id: "my-preview",
       nickname: "June",
       thaiName: "จูน",
-      initials: "J",
       semester: null,
       sessions: [],
       published: false,

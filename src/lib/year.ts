@@ -2,6 +2,10 @@ export const YEARS = [1, 2, 3, 4] as const;
 export function yearLabel(year: number | null): string {
   return year === null ? "Year not set" : `Year ${year}`;
 }
+/** Short label shown in avatars: 1D for year 1, 2D for year 2. "?" until a year is set. */
+export function yearBadge(year: number | null): string {
+  return year === null ? "?" : `${year}D`;
+}
 
 /** Thai academic year (B.E.) a date falls in. It starts in June, so January to May still belong to the year before. */
 export function academicYear(now: Date = new Date()): number {

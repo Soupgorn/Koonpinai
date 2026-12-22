@@ -2,6 +2,7 @@
 import { MapPin } from "lucide-react";
 import type { AvailabilityKind, Friend } from "@/lib/types";
 import { statusLabel } from "@/lib/schedule";
+import { yearBadge } from "@/lib/year";
 import { useClock } from "./clock-provider";
 import { ViewTransition } from "react";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
@@ -10,7 +11,7 @@ export function Avatar({
   large = false,
   transition = false,
 }: {
-  friend: Pick<Friend, "id" | "avatar" | "initials">;
+  friend: Pick<Friend, "id" | "avatar" | "year">;
   large?: boolean;
   transition?: boolean;
 }) {
@@ -20,7 +21,7 @@ export function Avatar({
       className={`avatar avatar-${friend.avatar} ${large ? "avatar-large" : ""}`}
       aria-hidden="true"
     >
-      {friend.initials}
+      {yearBadge(friend.year)}
     </span>
   );
   return transition && motionAllowed ? (

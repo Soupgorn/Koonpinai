@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, CalendarRange, ChevronRight, UserRound, Users } from "lucide-react";
+import { yearBadge } from "@/lib/year";
 import { ThemeControl } from "./theme-provider";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { BrandLogo } from "./brand";
@@ -22,7 +23,7 @@ export function SiteHeader({
   showAdmin?: boolean;
   showPreview?: boolean;
   fictional?: boolean;
-  viewer?: { nickname: string };
+  viewer?: { nickname: string; year: number | null };
 }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -108,7 +109,7 @@ export function SiteHeader({
                 aria-label="Account settings"
               >
                 <span className="avatar avatar-4 small">
-                  {profile.nickname[0]?.toUpperCase()}
+                  {yearBadge(profile.year)}
                 </span>
                 <span>
                   {profile.nickname}

@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { YEARS, yearLabel } from "@/lib/year";
+import { YEARS, yearBadge, yearLabel } from "@/lib/year";
 import { PROGRAMMES, isProgramme } from "@/lib/programme";
 import { usePersonalPreview } from "./personal-preview-provider";
 import { AccountIdentity, AccountLink, AccountList } from "./account-parts";
@@ -55,7 +55,7 @@ export function Onboarding() {
         <h1>Set up your profile</h1>
         <div className="onboard-preview">
           <span className="avatar avatar-large">
-            {draft.nickname[0]?.toUpperCase() || "?"}
+            {yearBadge(draft.year)}
           </span>
           <div>
             <strong>

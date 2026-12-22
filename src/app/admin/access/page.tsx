@@ -14,8 +14,8 @@ export default async function Page() {
   await requireAdmin();
   const members = await getMemberRepository().list();
   return (
-    <AdminShell current="/admin/access" title="Access management" actions={<AddAdminDialog candidates={members.filter(m => m.issuer !== null && m.role === "member" && memberGate(m) === "allowed").map(m => ({ id: m.id, name: m.displayName, nickname: m.nickname }))} />}>
-      <AdminMemberList members={members.map(m => ({ id: m.id, name: m.nickname || m.displayName, manual: m.issuer === null, role: m.role, status: m.status }))} />
+    <AdminShell current="/admin/access" title="Access management" actions={<AddAdminDialog candidates={members.filter(m => m.issuer !== null && m.role === "member" && memberGate(m) === "allowed").map(m => ({ id: m.id, name: m.displayName, nickname: m.nickname, year: m.year }))} />}>
+      <AdminMemberList members={members.map(m => ({ id: m.id, name: m.nickname || m.displayName, year: m.year, manual: m.issuer === null, role: m.role, status: m.status }))} />
       <section className="admin-section" aria-labelledby="manual-member-heading">
         <div className="section-heading"><h2 id="manual-member-heading">Manual member</h2><p>Profiles created here do not receive sign-in access.</p></div>
         <CreateManualMemberForm />

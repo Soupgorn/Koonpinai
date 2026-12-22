@@ -26,6 +26,8 @@ export function groupAvailability(
   const stretches: {
     from: number; to: number; available: number; eligible: number;
     unknown: number; percent: number; qualifies: boolean;
+    /** The people counted in `available`. */
+    free: Friend[];
   }[] = [];
   let previousBusy: Set<string> | undefined;
   for (let i = 1; i < boundaries.length; i++) {
@@ -38,6 +40,7 @@ export function groupAvailability(
       from: start, to: end, available, eligible: people.length, unknown,
       percent: people.length ? available / people.length * 100 : 0,
       qualifies: people.length > 0 && available >= Math.ceil(people.length * threshold),
+      free: known.filter(friend => !busy.has(friend.id)),
     });
     previousBusy = busy;
   }

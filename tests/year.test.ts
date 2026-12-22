@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { academicYear, yearFromEmail, yearLabel } from "../src/lib/year";
+import { academicYear, yearBadge, yearFromEmail, yearLabel } from "../src/lib/year";
 import { projectStudent } from "../src/db/timetable-repository";
 import type { Member } from "../src/lib/auth/domain";
 
@@ -45,4 +45,8 @@ test("study year is guessed from the student-ID email and the academic year", ()
   assert.equal(yearFromEmail("69011528@kmitl.ac.th", dec2026), 1);
   for (const email of [null, "", "someone@gmail.com", "6801152@kmitl.ac.th", "68011528@kmitl.ac.th.evil.com", "65011528@kmitl.ac.th", "70011528@kmitl.ac.th"])
     assert.equal(yearFromEmail(email, dec2026), null, String(email));
+});
+
+test("avatar badge is the year followed by D, or ? before a year is set", () => {
+  assert.deepEqual([1, 2, 3, 4, null].map(yearBadge), ["1D", "2D", "3D", "4D", "?"]);
 });

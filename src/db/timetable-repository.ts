@@ -24,7 +24,7 @@ const snapshot = (term: Term, entries: Entry[], open: Awaited<ReturnType<typeof 
   sessions: entries.filter(e => !e.onDate || e.onDate >= today()).map(e => ({ id: e.id, name: e.courseName, code: e.courseCode, section: e.section, day: e.day as Day, start: e.start.slice(0, 5), end: e.end.slice(0, 5), room: e.room, color: courseColor(e.courseCode, e.courseName), ...(e.onDate ? { date: e.onDate } : {}) })),
 });
 export function projectStudent(member: Member, timetable: TimetableSnapshot | null, storageReady = true): Friend {
-  return { id: member.id, nickname: member.nickname, thaiName: member.thaiName, department: member.department, year: member.year, initials: member.nickname[0]?.toUpperCase() || "?", avatar: 0,
+  return { id: member.id, nickname: member.nickname, thaiName: member.thaiName, department: member.department, year: member.year, avatar: 0,
     semester: timetable?.semester ?? null, sessions: timetable?.sessions ?? [], published: timetable !== null,
     timetable: { revision: timetable?.revision ?? 0, updatedAt: timetable?.updatedAt ?? null, storageReady, semesterFixed: timetable?.semesterFixed ?? false } };
 }

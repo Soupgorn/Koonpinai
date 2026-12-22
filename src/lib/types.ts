@@ -21,7 +21,6 @@ export interface Friend {
   id: string;
   nickname: string;
   thaiName: string;
-  initials: string;
   department: string;
   year: number | null;
   avatar: number;

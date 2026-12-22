@@ -80,7 +80,7 @@ export function MyTimetable({ friend, sample, managed = false }: { friend: Frien
       return "";
     } catch { return "The request did not complete. Check your connection and try again."; }
   }
-  const view = { ...current, ...(sample ? { ...profile, year: current.year, initials: profile.nickname[0]?.toUpperCase() || "?" } : {}) };
+  const view = { ...current, ...(sample ? { ...profile, year: current.year } : {}) };
   const Container = managed ? "div" : "main";
   return <Container id={managed ? undefined : "main"} className={managed ? "timetable-manager" : "main-container timetable-manager"}>
     {!ready && <div className="form-error" role="status"><strong>Saving classes is unavailable.</strong></div>}
