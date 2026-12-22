@@ -6,13 +6,14 @@ import { requireAdmin } from "@/lib/auth/access";
 import { getMemberRepository } from "@/db";
 import { AdminShell } from "@/components/semester-admin";
 import { AddAdminDialog } from "@/components/add-admin-dialog";
+import { byYear } from "@/lib/year";
 import { memberGate } from "@/lib/auth/domain";
 import { AdminMemberList } from "@/components/admin-member-list";
 export const metadata: Metadata = { title: "Account access" };
 export default async function Page() {
   if (isUiPreviewEnabled()) return <AccessManagement />;
   await requireAdmin();
-  const members = await getMemberRepository().list();
+  const members = (await getMemberRepository().list()).sort(byYear);
   return (
     <AdminShell current="/admin/access" title="Access management" actions={<AddAdminDialog candidates={members.filter(m => m.issuer !== null && m.role === "member" && memberGate(m) === "allowed").map(m => ({ id: m.id, name: m.displayName, nickname: m.nickname, year: m.year }))} />}>
       <AdminMemberList members={members.map(m => ({ id: m.id, name: m.nickname || m.displayName, year: m.year, manual: m.issuer === null, role: m.role, status: m.status }))} />
